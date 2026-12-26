@@ -173,25 +173,28 @@ export function mergeRanges(current, incoming, tag) {
   for (const definition of incoming.rangeDefinitions) {
     const { id } = definition;
     const range = incoming.ranges[id];
-    const isDefault = same(definition, byId(DEFAULT_RANGE_DEFINITIONS, id));
+    const original = byId(DEFAULT_RANGE_DEFINITIONS, id);
     const existing = byId(rangeDefinitions, id);
 
-    if (isUntouchedRange(range) && (isDefault || existing)) continue;
-    if (existing && same(ranges[id], range)) continue;
-
     if (!existing) {
+      if (isUntouchedRange(range) && same(definition, original)) continue;
       rangeDefinitions.push(definition);
       if (range) ranges[id] = range;
-    } else if (isUntouchedRange(ranges[id])) {
-      ranges[id] = range;
+      continue;
+    }
+
+    // A move made on the old address counts, unless the range was also moved here.
+    const movedHere = existing.categoryId !== original?.categoryId;
+    const categoryId = movedHere ? existing.categoryId : definition.categoryId;
+    const index = rangeDefinitions.indexOf(existing);
+
+    if (isUntouchedRange(range) || isUntouchedRange(ranges[id]) || same(ranges[id], range)) {
+      if (!isUntouchedRange(range)) ranges[id] = range;
+      rangeDefinitions[index] = { ...existing, categoryId };
     } else {
       const copyId = `${id}_${tag}`;
       if (byId(rangeDefinitions, copyId)) continue;
-      rangeDefinitions.splice(rangeDefinitions.indexOf(existing) + 1, 0, {
-        ...definition,
-        id: copyId,
-        categoryId: existing.categoryId,
-      });
+      rangeDefinitions.splice(index + 1, 0, { ...definition, id: copyId, categoryId });
       ranges[copyId] = range;
     }
   }

@@ -87,6 +87,42 @@ test('ranges on both sides are all kept', () => {
   assert.ok(merged.categories.some(({ id }) => id === 'cat'));
 });
 
+function moveTo(state, rangeId, category) {
+  if (!state.categories.some(({ id }) => id === category.id)) state.categories.push(category);
+  state.rangeDefinitions.find(({ id }) => id === rangeId).categoryId = category.id;
+  return state;
+}
+const LIVE = { id: 'cat-live', name: 'Live 2/5' };
+const HOME = { id: 'cat-home', name: 'Home game' };
+const categoryOf = (state, rangeId) => state.rangeDefinitions.find(({ id }) => id === rangeId)?.categoryId;
+
+test('a range moved to another category on the old address keeps that category', () => {
+  const old = moveTo(moveTo(moveTo(painted('bu'), 'bu', LIVE), 'hj', LIVE), 'utg', LIVE);
+  old.ranges.utg = { labels: [example()], hands: { AA: 'e' } };
+  const plan = move(old, painted('utg', 'QQ'));
+  const merged = result(plan);
+  assert.ok(merged.categories.some(({ id }) => id === LIVE.id));
+  assert.equal(categoryOf(merged, 'bu'), LIVE.id);
+  assert.deepEqual(merged.ranges.bu, old.ranges.bu);
+  assert.equal(categoryOf(merged, 'hj'), LIVE.id, 'empty range');
+  // Painted on both sides: the card made here stays put and the old one keeps its category.
+  assert.equal(categoryOf(merged, 'utg'), 'open');
+  assert.equal(categoryOf(merged, `utg_${plan.moved}`), LIVE.id);
+  assert.equal(merged.rangeDefinitions.length, DEFAULT_RANGE_DEFINITIONS.length + 1);
+});
+
+test('a range also moved on the new address stays where it was moved to there', () => {
+  const old = moveTo(moveTo(painted('bu'), 'bu', LIVE), 'utg', LIVE);
+  old.ranges.utg = { labels: [example()], hands: { AA: 'e' } };
+  const current = moveTo(moveTo(painted('utg', 'QQ'), 'bu', HOME), 'utg', HOME);
+  const plan = move(old, current);
+  const merged = result(plan);
+  assert.equal(categoryOf(merged, 'bu'), HOME.id);
+  assert.deepEqual(merged.ranges.bu, old.ranges.bu);
+  assert.equal(categoryOf(merged, 'utg'), HOME.id);
+  assert.equal(categoryOf(merged, `utg_${plan.moved}`), HOME.id);
+});
+
 test('the same data is only brought over once', () => {
   const old = painted('utg');
   const { moved } = move(old, null);
