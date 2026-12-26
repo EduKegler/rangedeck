@@ -425,14 +425,14 @@ export default function RangeList() {
 
   return (
     <div className="min-h-screen bg-[#0c1220] flex flex-col">
-      <header className="mx-3 mt-3 rounded-[14px] border border-blue-500/12 bg-[#111827]/80 backdrop-blur-xl shadow-[0_4px_20px_rgba(0,0,0,0.3),0_0_15px_rgba(59,130,246,0.04)] h-16 flex items-center justify-between px-6 z-20">
+      <header className="mx-3 mt-3 rounded-[14px] border border-blue-500/12 bg-[#111827]/80 backdrop-blur-xl shadow-[0_4px_20px_rgba(0,0,0,0.3),0_0_15px_rgba(59,130,246,0.04)] h-16 flex items-center justify-between px-6 max-sm:px-3 max-sm:gap-2 z-20">
         <div className="flex items-center">
           <img src="/logo.svg" alt="RangeDeck" width="180" height="20" />
         </div>
-        <div className="flex items-center gap-3">
-          <label className={buttonVariants({ variant: 'secondary' }) + ' hidden md:flex cursor-pointer'}>
+        <div className="flex items-center gap-3 max-sm:gap-2 max-sm:shrink-0">
+          <label className={buttonVariants({ variant: 'secondary' }) + ' hidden md:flex max-sm:px-2.5 cursor-pointer'}>
             <Upload size={16} />
-            Import JSON
+            <span className="max-sm:sr-only">Import JSON</span>
             <input
               type="file"
               accept=".json"
@@ -442,7 +442,7 @@ export default function RangeList() {
           </label>
           <Button
             variant="secondary"
-            className="hidden md:flex"
+            className="hidden md:flex max-sm:px-2.5"
             onClick={() => {
               exportToJSON();
 
@@ -458,11 +458,11 @@ export default function RangeList() {
             }}
           >
             <Download size={16} />
-            Export JSON
+            <span className="max-sm:sr-only">Export JSON</span>
           </Button>
-          <Button variant="primary" onClick={() => setEditingCategory({ id: '', name: '' })}>
+          <Button variant="primary" className="max-sm:px-2.5" onClick={() => setEditingCategory({ id: '', name: '' })}>
             <Plus size={16} />
-            New Category
+            <span className="max-sm:sr-only">New Category</span>
           </Button>
           <div className="h-8 w-px bg-white/8 mx-1" />
           <Button variant="secondary" iconOnly onClick={() => setShowSettings(true)} aria-label="Open settings">
@@ -655,7 +655,7 @@ export default function RangeList() {
         </DndContext>
       </main>
 
-      <div className="fixed bottom-6 right-6 md:hidden">
+      <div className="fixed bottom-6 right-6 z-10 md:hidden">
         <button
           onClick={() => setEditingCategory({ id: '', name: '' })}
           className="size-14 bg-[#3b82f6] text-white rounded-full shadow-lg flex items-center justify-center"
