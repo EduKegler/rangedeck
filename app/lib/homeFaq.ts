@@ -27,6 +27,6 @@ export const HOME_FAQ: FaqItem[] = [
   },
   {
     question: "Can I edit poker ranges on my phone?",
-    answer: "Partly. Tap a hand to paint it, and tap it again to clear it. Dragging across hands doesn't paint on a touch screen, so you go one hand at a time. The panel for creating and switching labels is hidden on narrow screens. If you open a chart on a narrow screen, it starts with the first label selected.",
+    answer: "Yes. Tap a hand to paint it, or drag across several. Your labels are in a row under the grid.",
   },
 ];

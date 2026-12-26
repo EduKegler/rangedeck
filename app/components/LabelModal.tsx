@@ -63,9 +63,10 @@ export default function LabelModal({ label, onSave, onClose }: LabelModalProps) 
         className="absolute inset-0 bg-[#0b1019]/60 backdrop-blur-[2px]"
         onClick={onClose}
       />
-      <div className="relative z-10 flex items-center justify-center min-h-screen p-4">
+      {/* On phones the dialog stays at the top and is shorter, so its buttons stay above the keyboard and don't move when it closes. */}
+      <div className="relative z-10 flex items-center max-md:items-start justify-center min-h-screen p-4 max-md:pt-2">
         <div className="w-full max-w-[480px] bg-[#111827] border border-white/8 rounded-2xl shadow-[0_8px_40px_rgba(0,0,0,0.5),0_0_20px_rgba(59,130,246,0.05)] overflow-hidden">
-          <div className="flex items-center justify-between px-6 py-5 border-b border-white/6">
+          <div className="flex items-center justify-between px-6 py-5 max-md:px-4 max-md:py-1 border-b border-white/6">
             <h2 className="text-xl font-bold text-white tracking-tight">
               {label ? 'Edit Label' : 'Create Label'}
             </h2>
@@ -73,8 +74,8 @@ export default function LabelModal({ label, onSave, onClose }: LabelModalProps) 
               <X size={24} aria-hidden="true" />
             </Button>
           </div>
-          <div className="p-6 flex flex-col gap-6">
-            <p className="text-[#90a7cb] text-sm font-normal leading-normal">
+          <div className="p-6 flex flex-col gap-6 max-md:px-4 max-md:py-3 max-md:gap-3">
+            <p className="max-md:hidden text-[#90a7cb] text-sm font-normal leading-normal">
               Define a new color-coded label to categorize your hands in the grid.
             </p>
             <label className="flex flex-col gap-2">
@@ -85,12 +86,12 @@ export default function LabelModal({ label, onSave, onClose }: LabelModalProps) 
                 onChange={(e) => handleChange(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleSave()}
                 maxLength={20}
-                className={`w-full bg-[#0c1220] border rounded-lg h-12 px-4 text-white placeholder:text-slate-500 focus:outline-none transition-all text-sm ${
+                className={`w-full bg-[#0c1220] border rounded-lg h-12 max-md:h-11 px-4 text-white placeholder:text-slate-500 focus:outline-none transition-all text-sm max-md:text-base ${
                   error
                     ? 'border-red-500 focus:border-red-500 focus:ring-1 focus:ring-red-500'
                     : 'border-white/8 focus:border-[#3b82f6] focus:ring-1 focus:ring-[#3b82f6] focus:shadow-[0_0_12px_rgba(59,130,246,0.15)]'
                 }`}
-                placeholder="e.g., Bluff, Value, Nut flush"
+                placeholder="For example, Raise"
                 autoFocus
               />
               {error && (
@@ -102,7 +103,7 @@ export default function LabelModal({ label, onSave, onClose }: LabelModalProps) 
             </label>
             <div className="flex flex-col gap-3">
               <span className="text-white text-sm font-medium leading-normal">Select Color</span>
-              <div className="grid grid-cols-6 gap-3">
+              <div className="grid grid-cols-6 gap-3 max-md:gap-y-2">
                 {PRESET_COLORS.map((preset) => (
                   <button
                     key={preset.color}
@@ -131,7 +132,7 @@ export default function LabelModal({ label, onSave, onClose }: LabelModalProps) 
               </div>
             </div>
           </div>
-          <div className="px-6 py-4 bg-[#0c1220] border-t border-white/6 flex justify-end gap-3">
+          <div className="px-6 py-4 max-md:px-4 max-md:py-2 bg-[#0c1220] border-t border-white/6 flex justify-end gap-3">
             <Button variant="ghost" onClick={onClose}>
               Cancel
             </Button>
