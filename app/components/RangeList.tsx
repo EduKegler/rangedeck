@@ -38,7 +38,6 @@ import SortableRangeCard from './SortableRangeCard';
 import SortableCategory from './SortableCategory';
 import RangeCard from './RangeCard';
 import DroppableZone from './DroppableZone';
-import Footer from './Footer';
 import { useRangesStore } from '../stores/rangesStore';
 import { useToastStore } from '../stores/toastStore';
 
@@ -407,7 +406,11 @@ export default function RangeList() {
             <div className="h-9 bg-white/5 rounded w-32 animate-pulse"></div>
           </div>
         </header>
-        <main className="flex-1 overflow-y-auto overflow-x-hidden px-2 py-4 md:px-4">
+        {/* Same height as the four default categories, so the text below doesn't jump when the tool loads. */}
+        <main
+          className="flex-1 overflow-y-auto overflow-x-hidden px-2 py-4 md:px-4"
+          style={{ minHeight: 'calc(4 * var(--settings-card-size, 400px) + 644px)' }}
+        >
           <div className="max-w-[1800px] mx-auto flex flex-col gap-6 pb-6">
             <SkeletonCategory />
             <div className="h-px w-full bg-white/5"></div>
@@ -651,8 +654,6 @@ export default function RangeList() {
           </DragOverlay>
         </DndContext>
       </main>
-
-      <Footer />
 
       <div className="fixed bottom-6 right-6 md:hidden">
         <button

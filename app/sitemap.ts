@@ -1,43 +1,12 @@
 import type { MetadataRoute } from 'next';
+import { APP_URL, HOME_UPDATED_AT } from './lib/site';
 
-const BASE_URL = 'https://rangedeck.app';
-
+// Only the home page: every /edit/* page has its canonical pointing here.
 export default function sitemap(): MetadataRoute.Sitemap {
-  const currentDate = new Date().toISOString();
-
-  const staticPages: MetadataRoute.Sitemap = [
+  return [
     {
-      url: BASE_URL,
-      lastModified: currentDate,
-      changeFrequency: 'weekly',
-      priority: 1.0,
+      url: APP_URL,
+      lastModified: HOME_UPDATED_AT,
     },
   ];
-
-  const defaultRanges = [
-    'utg',
-    'hj',
-    'co',
-    'bu',
-    'sb-open',
-    'any-vs-utg',
-    'any-vs-bu',
-    'any-vs-co',
-    'bb-vs-ep-mp',
-    'bb-vs-bu',
-    'bb-vs-sb',
-    'sb-vs-ep',
-    'sb-vs-mp-lp',
-    'polar-3bet',
-    'linear-3bet',
-  ];
-
-  const rangePages: MetadataRoute.Sitemap = defaultRanges.map((rangeId) => ({
-    url: `${BASE_URL}/edit/${rangeId}`,
-    lastModified: currentDate,
-    changeFrequency: 'monthly' as const,
-    priority: 0.8,
-  }));
-
-  return [...staticPages, ...rangePages];
 }
