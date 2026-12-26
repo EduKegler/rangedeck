@@ -1,6 +1,6 @@
 export const APP_NAME = "RangeDeck";
 export const APP_TITLE = "RangeDeck - Free Poker Range Builder & Hand Chart Tool";
-export const APP_DESCRIPTION = "Free poker range builder for Texas Hold'em. Paint hand ranges on a 13x13 grid, group them by position and save them in your browser. No signup.";
+export const APP_DESCRIPTION = "Free poker range builder for Texas Hold'em. Build preflop charts on a 13x13 grid. Your browser saves them as you edit. No account needed.";
 export const APP_URL = "https://rangedeck.app";
 
 // Date the home page content last changed. Feeds the sitemap and the JSON-LD,

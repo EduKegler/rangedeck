@@ -7,7 +7,7 @@ export interface FaqItem {
 export const HOME_FAQ: FaqItem[] = [
   {
     question: "Is RangeDeck free?",
-    answer: "Yes. Every feature is free, there's no paid plan and you don't need an account.",
+    answer: "Yes. All features are free and you don't need an account.",
   },
   {
     question: "Does it come with ready-made ranges?",
@@ -19,14 +19,14 @@ export const HOME_FAQ: FaqItem[] = [
   },
   {
     question: "Can I export or share my ranges?",
-    answer: "Yes. Export JSON downloads all your ranges in one file. To share them, send that file and the other person can open it with Import JSON. An import replaces the ranges already in that browser, so export those first.",
+    answer: "Yes. Export JSON downloads all your ranges in one file. To share them, send the file so the other person can open it with Import JSON. Importing replaces their existing ranges, so they should export a backup first. On small screens, both buttons show only an icon.",
   },
   {
     question: "Can a hand have more than one action?",
     answer: "Each hand takes one label at a time. For a mixed hand, you can create a label such as \"Raise or call\".",
   },
   {
-    question: "Does this hand range tool work on a phone?",
-    answer: "Partly. You can open a range and tap hands to paint them, but the panel for creating and switching labels only shows on wider screens. A computer is the better place to set up your ranges.",
+    question: "Can I edit poker ranges on my phone?",
+    answer: "Partly. Tap a hand to paint it, and tap it again to clear it. Dragging across hands doesn't paint on a touch screen, so you go one hand at a time. The panel for creating and switching labels is hidden on narrow screens, and taps there use the chart's first label.",
   },
 ];

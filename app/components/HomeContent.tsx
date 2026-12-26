@@ -4,7 +4,7 @@ const STEPS = [
   "Click a chart to open it in the editor, or use Add Range to start a new one in any category.",
   "Create labels for your actions, such as raise, call or 3-bet. Each range can have up to 6 labels, each with its own color.",
   "Pick a label and click a hand to paint it. Drag with the mouse to paint several hands, or click a painted hand again with the same label to clear it.",
-  "Watch the combo count change as you paint, and use undo or redo to fix mistakes. Each card on this page shows what percentage of all hands is in the range.",
+  "Watch the combo count change as you paint, and use undo or redo to fix mistakes. Each card on this page shows what percentage of the 1,326 possible starting hand combos is in the range.",
 ];
 
 export default function HomeContent() {

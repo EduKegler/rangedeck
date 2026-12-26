@@ -8,11 +8,10 @@ const appJsonLd = {
   "@context": "https://schema.org",
   "@type": "WebApplication",
   name: APP_NAME,
-  alternateName: ["Range Deck", "RangeDeck Poker", "Free Poker Range Builder"],
+  alternateName: "Range Deck",
   description: APP_DESCRIPTION,
   url: APP_URL,
-  applicationCategory: "GameApplication",
-  operatingSystem: "Any",
+  applicationCategory: "UtilitiesApplication",
   browserRequirements: "Requires JavaScript. Requires HTML5.",
   offers: {
     "@type": "Offer",
