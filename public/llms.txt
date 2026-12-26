@@ -2,7 +2,7 @@
 
 > Free poker range builder for Texas Hold'em that runs in the browser. No account needed.
 
-- [RangeDeck](https://rangedeck.app): build and organize preflop hand ranges on a 13x13 grid
+- [RangeDeck](https://rangedeck.kegler.dev): build and organize preflop hand ranges on a 13x13 grid
 
 What it does:
 - Paint any of the 169 starting hands with color labels, up to 6 per range.

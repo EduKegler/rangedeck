@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RangeDeck</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- The receiving page checks document.referrer, so the origin has to be sent. -->
+<meta name="referrer" content="origin">
+<style>html { background: #0c1220 }</style>
+<noscript><meta http-equiv="refresh" content="0;url=https://rangedeck.kegler.dev/"></noscript>
+<script>
+// Served on rangedeck.app only (see next.config.ts). Reads the saved data, never changes it,
+// and passes it on in the URL fragment, which browsers don't send to any server.
+(async function () {
+  var NEW_ORIGIN = 'https://rangedeck.kegler.dev';
+  var MAX_FRAGMENT = 1000000;
+  // Never forward the incoming fragment. The receiving page trusts this page, so a link to
+  // rangedeck.app/move/receive.html#data=... could otherwise pass off someone else's data.
+  var path = location.pathname + location.search;
+  var target = NEW_ORIGIN + path;
+
+  async function encode(text) {
+    var bytes = new TextEncoder().encode(text);
+    var kind = 'j';
+    if (typeof CompressionStream === 'function') {
+      try {
+        var stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+        bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+        kind = 'z';
+      } catch {
+        // No deflate-raw here: send it uncompressed.
+      }
+    }
+    var binary = '';
+    for (var i = 0; i < bytes.length; i += 8192) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+    }
+    return kind + btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  try {
+    if (location.hostname === 'rangedeck.app') {
+      var ranges = localStorage.getItem('rangedeck-ranges');
+      var cookie = document.cookie.match(/(?:^|; )rangedeck-settings=([^;]+)/);
+      if (ranges || cookie) {
+        var data = await encode(JSON.stringify({ ranges: ranges, settings: cookie && cookie[1] }));
+        if (data.length <= MAX_FRAGMENT) {
+          target = NEW_ORIGIN + '/move/receive.html#to=' + encodeURIComponent(path) + '&data=' + data;
+        }
+      }
+    }
+  } catch {
+    // Storage blocked or unreadable: still take the person to the new address.
+  }
+  location.replace(target);
+})();
+</script>
+</head>
+<body></body>
+</html>

@@ -48,3 +48,4 @@ Open [http://localhost:3000](http://localhost:3000) to see the app.
 | `pnpm dev`   | Start dev server |
 | `pnpm build` | Production build |
 | `pnpm lint`  | Run ESLint       |
+| `pnpm test`  | Run the tests (needs Node 24 and a build) |
