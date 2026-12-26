@@ -2,6 +2,8 @@
 // Pure functions, no DOM. tests/move.test.mjs keeps the constants in sync with app/.
 
 const TRUSTED_ORIGIN = 'https://rangedeck.app';
+// The domain expires then and could go to someone else. If it's renewed, move this date too.
+const TRUSTED_UNTIL = Date.parse('2027-01-19T22:11:22Z');
 const MAX_TEXT = 8_000_000;
 const MAX_NAME = 200;
 const MAX_LABELS = 20; // The app stops at 6, but an imported file can have more.
@@ -40,9 +42,9 @@ export const HANDS = new Set(
   ])
 );
 
-export function isTrustedReferrer(referrer) {
+export function isTrustedReferrer(referrer, now = Date.now()) {
   try {
-    return new URL(referrer).origin === TRUSTED_ORIGIN;
+    return now < TRUSTED_UNTIL && new URL(referrer).origin === TRUSTED_ORIGIN;
   } catch {
     return false;
   }

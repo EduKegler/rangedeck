@@ -14,7 +14,9 @@
 (async function () {
   var NEW_ORIGIN = 'https://rangedeck.kegler.dev';
   var MAX_FRAGMENT = 1000000;
-  var path = location.pathname + location.search + location.hash;
+  // Never forward the incoming fragment. The receiving page trusts this page, so a link to
+  // rangedeck.app/move/receive.html#data=... could otherwise pass off someone else's data.
+  var path = location.pathname + location.search;
   var target = NEW_ORIGIN + path;
 
   async function encode(text) {

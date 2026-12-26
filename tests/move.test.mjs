@@ -36,11 +36,13 @@ test('constants match the app', async () => {
   assert.match(await readFile('public/move/send.html', 'utf8'), new RegExp(`NEW_ORIGIN = '${APP_URL}'`));
 });
 
-test('only rangedeck.app is a trusted origin', () => {
-  assert.ok(isTrustedReferrer('https://rangedeck.app/'));
+test('only rangedeck.app is a trusted origin, and only until it expires', () => {
+  const now = Date.parse('2027-01-10');
+  assert.ok(isTrustedReferrer('https://rangedeck.app/', now));
+  assert.equal(isTrustedReferrer('https://rangedeck.app/', Date.parse('2027-01-20')), false);
   for (const referrer of ['', 'http://rangedeck.app/', 'https://www.rangedeck.app/', 'https://rangedeck.app.evil.com/',
     'https://evil.com/?https://rangedeck.app/', 'https://rangedeck.app:8443/', 'https://rangedeck.kegler.dev/']) {
-    assert.equal(isTrustedReferrer(referrer), false, referrer);
+    assert.equal(isTrustedReferrer(referrer, now), false, referrer);
   }
 });
 
@@ -124,12 +126,12 @@ test('settings come over when valid and not already set', () => {
   assert.deepEqual(planMove({ settings: good }, { hasSettings: true }), {});
 });
 
-async function runSendPage({ hostname = 'rangedeck.app', ranges = null, cookie = '', compress = true, storage }) {
+async function runSendPage({ hostname = 'rangedeck.app', ranges = null, cookie = '', compress = true, storage, pathname = '/edit/utg' }) {
   const html = await readFile('public/move/send.html', 'utf8');
   const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
   return new Promise((replace) => {
     vm.runInNewContext(script, {
-      location: { hostname, pathname: '/edit/utg', search: '?x=1&y=2', hash: '', replace },
+      location: { hostname, pathname, search: '?x=1&y=2', hash: '#to=/&data=forged', replace },
       localStorage: storage ?? { getItem: () => ranges },
       document: { cookie },
       CompressionStream: compress ? CompressionStream : undefined,
@@ -155,4 +157,12 @@ test('the send page just redirects when there is nothing to pass on', async () =
   assert.equal(await runSendPage({}), plain);
   assert.equal(await runSendPage({ hostname: 'rangedeck.kegler.dev', ranges: 'x' }), plain);
   assert.equal(await runSendPage({ storage: { getItem() { throw new Error('blocked'); } } }), plain);
+});
+
+test('the send page never forwards a fragment it was given', async () => {
+  for (const pathname of ['/', '/move/receive.html', '/%6dove/receive.html']) {
+    for (const options of [{}, { ranges: raw(painted('utg')) }, { storage: { getItem() { throw new Error('blocked'); } } }]) {
+      assert.doesNotMatch(await runSendPage({ pathname, ...options }), /forged/, pathname);
+    }
+  }
 });
