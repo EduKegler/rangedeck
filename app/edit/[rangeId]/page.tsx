@@ -44,7 +44,7 @@ export async function generateMetadata({ params }: EditRangePageProps): Promise<
       title: `${title} | Poker Range Builder`,
       description,
       type: 'website',
-      images: ['/og-image.png'],
+      images: ['/opengraph-image.png'],
     },
     twitter: {
       card: 'summary_large_image',
