@@ -61,3 +61,41 @@ export function calculateTotalCombos(hands: { [hand: string]: string }): number 
     return total + getHandCombos(hand);
   }, 0);
 }
+
+export type Cell = readonly [row: number, col: number];
+
+/** Cells in a straight line from one cell to another, without the first. A fast drag skips cells between two events. */
+export function cellsBetween([fromRow, fromCol]: Cell, [toRow, toCol]: Cell): Cell[] {
+  const steps = Math.max(Math.abs(toRow - fromRow), Math.abs(toCol - fromCol));
+  return Array.from({ length: steps }, (_, i): Cell => {
+    const progress = (i + 1) / steps;
+    return [
+      Math.round(fromRow + (toRow - fromRow) * progress),
+      Math.round(fromCol + (toCol - fromCol) * progress),
+    ];
+  });
+}
+
+/** From the first press to the release. It becomes one write and one undo step. */
+export interface Stroke {
+  labelId: string;
+  erase: boolean;
+  path: string[];
+}
+
+/** A stroke that starts on hands that already have the label clears them. */
+export function startStroke(hands: { [hand: string]: string }, labelId: string, path: string[]): Stroke {
+  return { labelId, erase: path.every(hand => hands[hand] === labelId), path };
+}
+
+export function applyStroke(hands: { [hand: string]: string }, { labelId, erase, path }: Stroke): { [hand: string]: string } {
+  const result = { ...hands };
+  for (const hand of path) {
+    if (erase) {
+      delete result[hand];
+    } else {
+      result[hand] = labelId;
+    }
+  }
+  return result;
+}

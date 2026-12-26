@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useEffectEvent, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { Input } from '@heroui/react';
 import { ArrowLeft, Pencil, Check, X, Undo2, Redo2 } from 'lucide-react';
@@ -8,10 +8,12 @@ import Button from './button';
 import PokerGrid from './PokerGrid';
 import LabelSidebar from './LabelSidebar';
 import LabelModal from './LabelModal';
+import PhoneLabels from './PhoneLabels';
 import Footer from './Footer';
 import { useRangesStore } from '../stores/rangesStore';
 import type { Label } from '../types/range';
-import { calculateTotalCombos } from '../utils/pokerHands';
+import { applyStroke, calculateTotalCombos, startStroke } from '../utils/pokerHands';
+import type { Stroke } from '../utils/pokerHands';
 import {
   trackRangeEdited,
   trackHandsPainted,
@@ -35,6 +37,11 @@ interface RangeEditorProps {
 
 type HandsState = { [hand: string]: string };
 
+// Undo can reach a step from before a label was deleted. Its hands stay blank.
+function withoutDeletedLabels(hands: HandsState, labels: Label[]): HandsState {
+  return Object.fromEntries(Object.entries(hands).filter(([, labelId]) => labels.some(l => l.id === labelId)));
+}
+
 export default function RangeEditor({ rangeId }: RangeEditorProps) {
   const router = useRouter();
   
@@ -46,6 +53,7 @@ export default function RangeEditor({ rangeId }: RangeEditorProps) {
   const updateLabel = useRangesStore((state) => state.updateLabel);
   const deleteLabel = useRangesStore((state) => state.deleteLabel);
   const setHandLabel = useRangesStore((state) => state.setHandLabel);
+  const setMultipleHandLabels = useRangesStore((state) => state.setMultipleHandLabels);
   const setRangeName = useRangesStore((state) => state.setRangeName);
   const reorderLabel = useRangesStore((state) => state.reorderLabel);
 
@@ -55,7 +63,10 @@ export default function RangeEditor({ rangeId }: RangeEditorProps) {
   const rangeName = rangeData.customName || defaultName;
 
   const [activeLabelId, setActiveLabelId] = useState<string | null>(null);
-  const [paintMode, setPaintMode] = useState<'paint' | 'erase' | null>(null);
+  // The stroke under the finger. It's on screen while it lasts and goes to the store when it ends.
+  const [stroke, setStroke] = useState<Stroke | null>(null);
+  const strokeRef = useRef<Stroke | null>(null);
+  const hands = stroke ? applyStroke(rangeData.hands, stroke) : rangeData.hands;
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingLabel, setEditingLabel] = useState<Label | undefined>(undefined);
   const [isEditingName, setIsEditingName] = useState(false);
@@ -63,8 +74,6 @@ export default function RangeEditor({ rangeId }: RangeEditorProps) {
 
   const [history, setHistory] = useState<HandsState[]>([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
-  const stateBeforePaintRef = useRef<HandsState | null>(null);
-  const isUndoRedoAction = useRef(false);
   const hasInitialized = useRef(false);
 
   useEffect(() => {
@@ -106,44 +115,10 @@ export default function RangeEditor({ rangeId }: RangeEditorProps) {
   const canUndo = historyIndex > 0;
   const canRedo = historyIndex < history.length - 1;
 
-  const saveStateBeforePaint = useCallback(() => {
-    if (!isUndoRedoAction.current) {
-      stateBeforePaintRef.current = { ...rangeData.hands };
-    }
-  }, [rangeData.hands]);
-
-  const saveStateAfterPaint = useCallback(() => {
-    if (isUndoRedoAction.current) {
-      isUndoRedoAction.current = false;
-      return;
-    }
-
-    const stateBefore = stateBeforePaintRef.current;
-    const stateAfter = rangeData.hands;
-
-    if (stateBefore && JSON.stringify(stateBefore) !== JSON.stringify(stateAfter)) {
-      setHistory(prev => {
-        const newHistory = prev.slice(0, historyIndex + 1);
-        newHistory.push({ ...stateAfter });
-        
-        if (newHistory.length > 50) {
-          newHistory.shift();
-          return newHistory;
-        }
-        
-        return newHistory;
-      });
-      setHistoryIndex(prev => Math.min(prev + 1, 49));
-    }
-
-    stateBeforePaintRef.current = null;
-  }, [rangeData.hands, historyIndex]);
-
   const handleUndo = useCallback(() => {
-    if (historyIndex > 0) {
-      isUndoRedoAction.current = true;
+    if (historyIndex > 0 && !strokeRef.current) {
       const newIndex = historyIndex - 1;
-      const previousState = history[newIndex];
+      const previousState = withoutDeletedLabels(history[newIndex], rangeData.labels);
 
       const currentHands = rangeData.hands;
       const handsToRemove = Object.keys(currentHands).filter(h => !previousState[h]);
@@ -166,13 +141,12 @@ export default function RangeEditor({ rangeId }: RangeEditorProps) {
         history_depth: newIndex,
       });
     }
-  }, [historyIndex, history, rangeData.hands, rangeId, setHandLabel, rangeName]);
+  }, [historyIndex, history, rangeData.hands, rangeData.labels, rangeId, setHandLabel, rangeName]);
 
   const handleRedo = useCallback(() => {
-    if (historyIndex < history.length - 1) {
-      isUndoRedoAction.current = true;
+    if (historyIndex < history.length - 1 && !strokeRef.current) {
       const newIndex = historyIndex + 1;
-      const nextState = history[newIndex];
+      const nextState = withoutDeletedLabels(history[newIndex], rangeData.labels);
 
       const currentHands = rangeData.hands;
       const handsToRemove = Object.keys(currentHands).filter(h => !nextState[h]);
@@ -195,7 +169,7 @@ export default function RangeEditor({ rangeId }: RangeEditorProps) {
         history_depth: newIndex,
       });
     }
-  }, [historyIndex, history, rangeData.hands, rangeId, setHandLabel, rangeName]);
+  }, [historyIndex, history, rangeData.hands, rangeData.labels, rangeId, setHandLabel, rangeName]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -247,13 +221,13 @@ export default function RangeEditor({ rangeId }: RangeEditorProps) {
   const handCounts: { [labelId: string]: number } = {};
   const comboCounts: { [labelId: string]: number } = {};
   
-  Object.entries(rangeData.hands).forEach(([hand, labelId]) => {
+  Object.entries(hands).forEach(([hand, labelId]) => {
     handCounts[labelId] = (handCounts[labelId] || 0) + 1;
     const combos = (hand.endsWith('s') ? 4 : hand.endsWith('o') ? 12 : 6);
     comboCounts[labelId] = (comboCounts[labelId] || 0) + combos;
   });
 
-  const totalCombos = calculateTotalCombos(rangeData.hands);
+  const totalCombos = calculateTotalCombos(hands);
   const frequency = ((totalCombos / 1326) * 100).toFixed(1);
 
   const handleCreateLabel = () => {
@@ -310,29 +284,57 @@ export default function RangeEditor({ rangeId }: RangeEditorProps) {
     }
   };
 
-  const handlePaintHand = useCallback((hand: string, isFirstClick: boolean) => {
-    if (activeLabelId) {
-      const currentLabelId = rangeData.hands[hand];
+  const handlePaint = (path: string[]) => {
+    const current = strokeRef.current;
+    if (!current && !activeLabelId) return;
+    const next = current
+      ? { ...current, path: [...current.path, ...path] }
+      // From the store, because a stroke can start in the same event that ended the last one.
+      : startStroke(useRangesStore.getState().ranges[rangeId].hands, activeLabelId!, path);
+    strokeRef.current = next;
+    setStroke(next);
+  };
 
-      if (isFirstClick) {
-        saveStateBeforePaint();
-        
-        if (currentLabelId === activeLabelId) {
-          setPaintMode('erase');
-          setHandLabel(rangeId, hand, null);
-        } else {
-          setPaintMode('paint');
-          setHandLabel(rangeId, hand, activeLabelId);
-        }
-      } else {
-        if (paintMode === 'erase') {
-          setHandLabel(rangeId, hand, null);
-        } else if (paintMode === 'paint') {
-          setHandLabel(rangeId, hand, activeLabelId);
-        }
-      }
+  const handlePaintEnd = (cancelled = false) => {
+    const finished = strokeRef.current;
+    if (!finished) return;
+    strokeRef.current = null;
+    setStroke(null);
+
+    // The first touch of a pinch isn't paint.
+    if (cancelled && finished.path.length === 1) return;
+
+    const { labelId, erase, path } = finished;
+    const label = rangeData.labels.find(l => l.id === labelId);
+    const changed = [...new Set(path)].filter(hand => rangeData.hands[hand] !== (erase ? undefined : labelId));
+    if (!label || changed.length === 0) return;
+
+    setMultipleHandLabels(rangeId, changed, erase ? null : labelId);
+    setHistory([...history.slice(0, historyIndex + 1), applyStroke(rangeData.hands, finished)].slice(-50));
+    setHistoryIndex(Math.min(historyIndex + 1, 49));
+
+    if (erase) {
+      trackHandsErased({ hands_count: changed.length });
+    } else {
+      trackHandsPainted({
+        label_name: label.name,
+        label_color: label.color,
+        hands_count: changed.length,
+        action_type: changed.length > 1 ? 'drag' : 'single',
+      });
     }
-  }, [activeLabelId, rangeData.hands, saveStateBeforePaint, rangeId, setHandLabel, paintMode]);
+  };
+
+  // Leaving with the stroke still going keeps what's painted so far.
+  const saveStroke = useEffectEvent(() => handlePaintEnd());
+  useEffect(() => {
+    const save = () => saveStroke();
+    window.addEventListener('pagehide', save);
+    return () => {
+      window.removeEventListener('pagehide', save);
+      save();
+    };
+  }, []);
 
   const handleBack = () => {
     router.push('/');
@@ -398,49 +400,6 @@ export default function RangeEditor({ rangeId }: RangeEditorProps) {
     }
   };
 
-  const handlePaintEnd = useCallback(() => {
-    if (paintMode !== null) {
-      const stateBefore = stateBeforePaintRef.current;
-      const stateAfter = rangeData.hands;
-
-      if (stateBefore) {
-        const changedHands = new Set<string>();
-
-        for (const hand in stateAfter) {
-          if (stateBefore[hand] !== stateAfter[hand]) {
-            changedHands.add(hand);
-          }
-        }
-
-        for (const hand in stateBefore) {
-          if (!(hand in stateAfter)) {
-            changedHands.add(hand);
-          }
-        }
-
-        if (changedHands.size > 0) {
-          const activeLabel = rangeData.labels.find(l => l.id === activeLabelId);
-
-          if (paintMode === 'paint' && activeLabel) {
-            trackHandsPainted({
-              label_name: activeLabel.name,
-              label_color: activeLabel.color,
-              hands_count: changedHands.size,
-              action_type: changedHands.size > 1 ? 'drag' : 'single',
-            });
-          } else if (paintMode === 'erase') {
-            trackHandsErased({
-              hands_count: changedHands.size,
-            });
-          }
-        }
-      }
-
-      saveStateAfterPaint();
-    }
-    setPaintMode(null);
-  }, [paintMode, saveStateAfterPaint, rangeData.hands, rangeData.labels, activeLabelId]);
-
   if (!hasHydrated) {
     return (
       <div className="h-screen flex flex-col overflow-hidden bg-[#0c1220]">
@@ -453,7 +412,7 @@ export default function RangeEditor({ rangeId }: RangeEditorProps) {
           </div>
         </header>
         <div className="flex flex-1 overflow-hidden">
-          <aside className="w-72 border-r border-blue-500/8 bg-[#0e1525] p-4 flex flex-col gap-4">
+          <aside className="max-md:hidden w-72 border-r border-blue-500/8 bg-[#0e1525] p-4 flex flex-col gap-4">
             <div className="h-10 bg-white/5 rounded-lg animate-pulse"></div>
             <div className="flex-1 flex flex-col gap-2">
               {[1, 2, 3].map(i => (
@@ -472,7 +431,7 @@ export default function RangeEditor({ rangeId }: RangeEditorProps) {
   }
 
   return (
-    <div className="h-screen flex flex-col overflow-hidden bg-[#0c1220]">
+    <div className="h-screen max-md:h-dvh flex flex-col overflow-hidden bg-[#0c1220]">
       <header className="mx-3 mt-3 rounded-[14px] border border-blue-500/12 bg-[#111827]/80 backdrop-blur-xl shadow-[0_4px_20px_rgba(0,0,0,0.3),0_0_15px_rgba(59,130,246,0.04)] h-16 shrink-0 flex items-center justify-between px-6 z-10">
         <div className="flex items-center gap-6">
           <Button variant="secondary" onClick={handleBack} className="font-bold">
@@ -558,18 +517,29 @@ export default function RangeEditor({ rangeId }: RangeEditorProps) {
           comboCounts={comboCounts}
         />
 
-        <main id="main-content" className="flex-1 bg-[#080d18] flex flex-col items-center justify-center p-4 md:p-6" tabIndex={-1}>
-          <div className="w-full max-w-[560px] flex flex-col gap-3">
+        <main id="main-content" className="flex-1 min-w-0 overflow-y-auto bg-[#080d18] flex flex-col items-center p-4 md:px-6 md:py-0" tabIndex={-1}>
+          {/* Where the grid would be cut, it shrinks instead. On a phone on its side that leaves room to scroll next to it. */}
+          <div className="w-full max-w-[min(560px,max(320px,100dvh-16rem))] sm:max-w-[min(560px,max(420px,100dvh-16rem))] md:max-w-[min(560px,max(420px,100dvh-13rem))] my-auto flex flex-col gap-3">
             <PokerGrid
               labels={rangeData.labels}
-              hands={rangeData.hands}
+              hands={hands}
               activeLabelId={activeLabelId}
-              onPaintHand={handlePaintHand}
+              onPaint={handlePaint}
               onPaintEnd={handlePaintEnd}
             />
 
-        
-              <div className="w-full flex flex-wrap items-center justify-center gap-4 text-sm bg-[#111827]/50 p-3 rounded-lg border border-blue-500/8">
+            <PhoneLabels
+              labels={rangeData.labels}
+              activeLabelId={activeLabelId}
+              onSelectLabel={handleSelectLabel}
+              onCreateLabel={handleCreateLabel}
+              onEditLabel={handleEditLabel}
+              onDeleteLabel={handleDeleteLabel}
+              onMoveLabel={handleMoveLabel}
+              comboCounts={comboCounts}
+            />
+
+              <div className="max-md:hidden w-full flex flex-wrap items-center justify-center gap-4 text-sm bg-[#111827]/50 p-3 rounded-lg border border-blue-500/8">
                 {rangeData.labels.map(label => (
                   <div key={label.id} className="flex items-center gap-2">
                     <span 

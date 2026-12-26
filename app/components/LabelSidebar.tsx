@@ -245,7 +245,7 @@ export default function LabelSidebar({
       {deletingLabel && (
         <ConfirmModal
           title="Delete Label"
-          message={`Are you sure you want to delete "${deletingLabel.name}"? Hands with this label will be unassigned.`}
+          message={`Delete the ${deletingLabel.name} label? Hands painted with it go back to blank.`}
           confirmLabel="Delete"
           onConfirm={handleConfirmDeleteLabel}
           onCancel={() => setDeletingLabel(null)}
