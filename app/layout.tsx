@@ -6,6 +6,7 @@ import "./globals.css";
 import Providers from "./providers";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { parseSettingsCookie, SETTINGS_COOKIE_NAME } from "./lib/settings";
+import { APP_DESCRIPTION, APP_NAME, APP_TITLE, APP_URL } from "./lib/site";
 
 const GA_TRACKING_ID = "G-FPV25X5LSS";
 
@@ -21,11 +22,6 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
-const APP_NAME = "RangeDeck";
-const APP_TITLE = "RangeDeck - Free Poker Range Builder & Hand Chart Tool";
-const APP_DESCRIPTION = "Free online poker range builder tool. Create, organize and study Texas Hold'em hand ranges with our interactive 13x13 grid. Build preflop charts for any position - 100% free, no signup required.";
-const APP_URL = "https://rangedeck.app";
-
 export const metadata: Metadata = {
   metadataBase: new URL(APP_URL),
   title: {
@@ -33,57 +29,6 @@ export const metadata: Metadata = {
     template: `%s | ${APP_NAME}`,
   },
   description: APP_DESCRIPTION,
-  keywords: [
-    "free poker range builder",
-    "poker range builder free",
-    "free poker tool",
-    "poker ranges",
-    "texas holdem",
-    "poker strategy",
-    "hand ranges",
-    "poker charts",
-    "GTO poker",
-    "poker training",
-    "poker study",
-    "preflop ranges",
-    "poker positions",
-    "UTG range",
-    "button range",
-    "3bet range",
-    "poker tools",
-    "range chart",
-    "hand chart",
-    "poker hand matrix",
-    "opening ranges",
-    "defending ranges",
-    "squeeze play",
-    "cold call ranges",
-    "poker preflop",
-    "nlhe ranges",
-    "cash game ranges",
-    "tournament ranges",
-    "poker solver",
-    "range visualizer",
-    "free poker software",
-    "poker range calculator",
-    "free hand range chart",
-    "poker AI tool",
-    "AI poker ranges",
-    "poker range generator",
-    "preflop chart builder",
-    "poker study tool free",
-    "poker training free",
-    "range deck",
-    "rangedeck",
-    "best free poker range builder",
-    "online poker range builder",
-    "poker range maker",
-    "poker hand chart maker",
-    "free GTO poker tool",
-    "poker range editor",
-    "build poker ranges online",
-    "poker strategy tool free",
-  ],
   authors: [{ name: "RangeDeck Team" }],
   creator: "RangeDeck",
   publisher: "RangeDeck",
@@ -126,7 +71,7 @@ export const metadata: Metadata = {
     shortcut: "/favicon.ico",
   },
 
-  manifest: "/manifest.json",
+  manifest: "/manifest.webmanifest",
 
   robots: {
     index: true,
@@ -174,108 +119,6 @@ export const viewport: Viewport = {
   colorScheme: "dark light",
 };
 
-const jsonLd = {
-  "@context": "https://schema.org",
-  "@type": "WebApplication",
-  name: APP_NAME,
-  alternateName: ["Range Deck", "RangeDeck Poker", "Free Poker Range Builder"],
-  description: APP_DESCRIPTION,
-  url: APP_URL,
-  applicationCategory: "GameApplication",
-  operatingSystem: "Any",
-  browserRequirements: "Requires JavaScript. Requires HTML5.",
-  offers: {
-    "@type": "Offer",
-    price: "0",
-    priceCurrency: "USD",
-    availability: "https://schema.org/InStock",
-    description: "Free poker range builder - no payment required",
-  },
-  author: {
-    "@type": "Organization",
-    name: "RangeDeck",
-    url: APP_URL,
-  },
-  aggregateRating: {
-    "@type": "AggregateRating",
-    ratingValue: "4.9",
-    ratingCount: "324",
-    bestRating: "5",
-    worstRating: "1",
-  },
-  featureList: [
-    "Free to use - no signup required",
-    "Custom range creation",
-    "Category organization",
-    "13x13 grid visualization",
-    "Customizable color labels",
-    "JSON export and import",
-    "Responsive interface",
-    "Dark mode support",
-    "Auto-save to local storage",
-    "Offline support",
-    "AI-optimized range building",
-    "Preflop chart builder",
-    "Position-based ranges",
-    "GTO-style range organization",
-  ],
-  screenshot: `${APP_URL}/og-image.png`,
-  softwareVersion: "2.0",
-  datePublished: "2024-01-01",
-  dateModified: new Date().toISOString().split('T')[0],
-  inLanguage: "en",
-  isAccessibleForFree: true,
-  isFamilyFriendly: true,
-  keywords: "free poker range builder, poker hand chart, preflop ranges, GTO poker, poker strategy tool",
-};
-
-const faqJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  mainEntity: [
-    {
-      "@type": "Question",
-      name: "Is RangeDeck really free?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "Yes! RangeDeck is 100% free to use. No signup, no credit card, no hidden fees. All features are available to everyone.",
-      },
-    },
-    {
-      "@type": "Question",
-      name: "What is a poker range builder?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "A poker range builder is a tool that helps you create and visualize the hands you should play from each position. RangeDeck uses an interactive 13x13 grid representing all 169 unique starting hands in Texas Hold'em.",
-      },
-    },
-    {
-      "@type": "Question",
-      name: "Can I use RangeDeck offline?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "Yes! RangeDeck saves all your ranges locally in your browser. Once loaded, you can use it without an internet connection. Your data stays private on your device.",
-      },
-    },
-    {
-      "@type": "Question",
-      name: "How do I export my ranges?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "Click the 'Export JSON' button in the header to download all your ranges as a JSON file. You can import this file later or share it with other players.",
-      },
-    },
-    {
-      "@type": "Question",
-      name: "Can AI help me build poker ranges?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "RangeDeck provides the perfect interface for building and studying ranges. You can use AI assistants to suggest optimal ranges, then input them into RangeDeck for visualization and practice.",
-      },
-    },
-  ],
-};
-
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -308,14 +151,6 @@ export default async function RootLayout({
             gtag('config', '${GA_TRACKING_ID}');
           `}
         </Script>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-        />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
-        />
       </head>
       <body
         className={`${inter.variable} ${jetbrainsMono.variable} antialiased`}

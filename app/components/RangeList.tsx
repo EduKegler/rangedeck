@@ -22,8 +22,10 @@ import {
   DragOverlay,
   closestCenter,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   useSensor,
+  useSensors,
   type DragStartEvent,
   type DragEndEvent,
   type DragOverEvent,
@@ -38,7 +40,6 @@ import SortableRangeCard from './SortableRangeCard';
 import SortableCategory from './SortableCategory';
 import RangeCard from './RangeCard';
 import DroppableZone from './DroppableZone';
-import Footer from './Footer';
 import { useRangesStore } from '../stores/rangesStore';
 import { useToastStore } from '../stores/toastStore';
 
@@ -93,6 +94,11 @@ function SkeletonCategory() {
 
 const CATEGORY_PREFIX = 'sortable-category-';
 
+const MOUSE_SENSOR_OPTIONS = { activationConstraint: { distance: 8 } };
+// On touch, a swipe has to scroll the page, so a drag only starts after a long press.
+const TOUCH_SENSOR_OPTIONS = { activationConstraint: { delay: 250, tolerance: 5 } };
+const KEYBOARD_SENSOR_OPTIONS = { coordinateGetter: sortableKeyboardCoordinates };
+
 export default function RangeList() {
   const hasHydrated = useRangesStore((state) => state._hasHydrated);
   
@@ -126,18 +132,10 @@ export default function RangeList() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [overCategoryId, setOverCategoryId] = useState<string | null>(null);
 
-  const sensors = useMemo(
-    () => [
-      useSensor(PointerSensor, {
-        activationConstraint: {
-          distance: 8,
-        },
-      }),
-      useSensor(KeyboardSensor, {
-        coordinateGetter: sortableKeyboardCoordinates,
-      }),
-    ],
-    []
+  const sensors = useSensors(
+    useSensor(MouseSensor, MOUSE_SENSOR_OPTIONS),
+    useSensor(TouchSensor, TOUCH_SENSOR_OPTIONS),
+    useSensor(KeyboardSensor, KEYBOARD_SENSOR_OPTIONS)
   );
 
   const rangesByCategory = useMemo(() => {
@@ -407,7 +405,11 @@ export default function RangeList() {
             <div className="h-9 bg-white/5 rounded w-32 animate-pulse"></div>
           </div>
         </header>
-        <main className="flex-1 overflow-y-auto overflow-x-hidden px-2 py-4 md:px-4">
+        {/* Same height as the four default categories, so the text below doesn't jump when the tool loads. */}
+        <main
+          className="flex-1 overflow-y-auto overflow-x-hidden px-2 py-4 md:px-4"
+          style={{ minHeight: 'calc(4 * var(--settings-card-size, 400px) + 644px)' }}
+        >
           <div className="max-w-[1800px] mx-auto flex flex-col gap-6 pb-6">
             <SkeletonCategory />
             <div className="h-px w-full bg-white/5"></div>
@@ -422,14 +424,14 @@ export default function RangeList() {
 
   return (
     <div className="min-h-screen bg-[#0c1220] flex flex-col">
-      <header className="mx-3 mt-3 rounded-[14px] border border-blue-500/12 bg-[#111827]/80 backdrop-blur-xl shadow-[0_4px_20px_rgba(0,0,0,0.3),0_0_15px_rgba(59,130,246,0.04)] h-16 flex items-center justify-between px-6 z-20">
+      <header className="mx-3 mt-3 rounded-[14px] border border-blue-500/12 bg-[#111827]/80 backdrop-blur-xl shadow-[0_4px_20px_rgba(0,0,0,0.3),0_0_15px_rgba(59,130,246,0.04)] h-16 flex items-center justify-between px-6 max-sm:px-3 max-sm:gap-2 z-20">
         <div className="flex items-center">
           <img src="/logo.svg" alt="RangeDeck" width="180" height="20" />
         </div>
-        <div className="flex items-center gap-3">
-          <label className={buttonVariants({ variant: 'secondary' }) + ' hidden md:flex cursor-pointer'}>
+        <div className="flex items-center gap-3 max-sm:gap-2 max-sm:shrink-0">
+          <label className={buttonVariants({ variant: 'secondary' }) + ' hidden md:flex max-sm:px-2.5 cursor-pointer'}>
             <Upload size={16} />
-            Import JSON
+            <span className="max-sm:sr-only">Import JSON</span>
             <input
               type="file"
               accept=".json"
@@ -439,7 +441,7 @@ export default function RangeList() {
           </label>
           <Button
             variant="secondary"
-            className="hidden md:flex"
+            className="hidden md:flex max-sm:px-2.5"
             onClick={() => {
               exportToJSON();
 
@@ -455,11 +457,11 @@ export default function RangeList() {
             }}
           >
             <Download size={16} />
-            Export JSON
+            <span className="max-sm:sr-only">Export JSON</span>
           </Button>
-          <Button variant="primary" onClick={() => setEditingCategory({ id: '', name: '' })}>
+          <Button variant="primary" className="max-sm:px-2.5" onClick={() => setEditingCategory({ id: '', name: '' })}>
             <Plus size={16} />
-            New Category
+            <span className="max-sm:sr-only">New Category</span>
           </Button>
           <div className="h-8 w-px bg-white/8 mx-1" />
           <Button variant="secondary" iconOnly onClick={() => setShowSettings(true)} aria-label="Open settings">
@@ -652,9 +654,7 @@ export default function RangeList() {
         </DndContext>
       </main>
 
-      <Footer />
-
-      <div className="fixed bottom-6 right-6 md:hidden">
+      <div className="fixed bottom-6 right-6 z-10 md:hidden">
         <button
           onClick={() => setEditingCategory({ id: '', name: '' })}
           className="size-14 bg-[#3b82f6] text-white rounded-full shadow-lg flex items-center justify-center"

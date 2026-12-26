@@ -52,7 +52,7 @@ function SortableRangeCard({
     <div
       ref={setNodeRef}
       style={style}
-      className={`flex-none snap-start touch-none rounded-xl transition-shadow ${
+      className={`flex-none snap-start touch-manipulation rounded-xl transition-shadow ${
         isDragging 
           ? 'shadow-2xl ring-2 ring-[#3b82f6] cursor-grabbing' 
           : isOver 
