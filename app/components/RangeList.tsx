@@ -22,8 +22,10 @@ import {
   DragOverlay,
   closestCenter,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   useSensor,
+  useSensors,
   type DragStartEvent,
   type DragEndEvent,
   type DragOverEvent,
@@ -92,6 +94,11 @@ function SkeletonCategory() {
 
 const CATEGORY_PREFIX = 'sortable-category-';
 
+const MOUSE_SENSOR_OPTIONS = { activationConstraint: { distance: 8 } };
+// On touch, a swipe has to scroll the page, so a drag only starts after a long press.
+const TOUCH_SENSOR_OPTIONS = { activationConstraint: { delay: 250, tolerance: 5 } };
+const KEYBOARD_SENSOR_OPTIONS = { coordinateGetter: sortableKeyboardCoordinates };
+
 export default function RangeList() {
   const hasHydrated = useRangesStore((state) => state._hasHydrated);
   
@@ -125,18 +132,10 @@ export default function RangeList() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [overCategoryId, setOverCategoryId] = useState<string | null>(null);
 
-  const sensors = useMemo(
-    () => [
-      useSensor(PointerSensor, {
-        activationConstraint: {
-          distance: 8,
-        },
-      }),
-      useSensor(KeyboardSensor, {
-        coordinateGetter: sortableKeyboardCoordinates,
-      }),
-    ],
-    []
+  const sensors = useSensors(
+    useSensor(MouseSensor, MOUSE_SENSOR_OPTIONS),
+    useSensor(TouchSensor, TOUCH_SENSOR_OPTIONS),
+    useSensor(KeyboardSensor, KEYBOARD_SENSOR_OPTIONS)
   );
 
   const rangesByCategory = useMemo(() => {
