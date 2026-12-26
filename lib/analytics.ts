@@ -161,11 +161,6 @@ interface GridPatternDetectedParams extends BaseEventParams {
   range_name: string;
 }
 
-interface FeedbackLinkClickedParams extends BaseEventParams {
-  source: 'footer' | 'menu';
-  current_page: string;
-}
-
 function isAnalyticsAvailable(): boolean {
   return typeof window !== 'undefined' && typeof window.gtag === 'function';
 }
@@ -296,10 +291,6 @@ export function trackImportFailed(params: ImportFailedParams): void {
 
 export function trackGridPatternDetected(params: GridPatternDetectedParams): void {
   trackEvent('grid_pattern_detected', params);
-}
-
-export function trackFeedbackLinkClicked(params: FeedbackLinkClickedParams): void {
-  trackEvent('feedback_link_clicked', params);
 }
 
 declare global {
