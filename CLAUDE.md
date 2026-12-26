@@ -12,9 +12,10 @@ RangeDeck is a free poker range builder web app for creating, visualizing, and s
 pnpm dev          # Start dev server
 pnpm build        # Production build
 pnpm lint         # ESLint (flat config, next core-web-vitals + typescript)
+pnpm test         # node:test on Node 24, no extra packages (run pnpm build first)
 ```
 
-No test framework is configured yet.
+The tests in `tests/` cover the move from rangedeck.app: redirects by host (`next.config.ts`) and the hand-over of saved ranges (`public/move/`).
 
 ## Tech Stack
 
