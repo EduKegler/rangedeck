@@ -465,7 +465,8 @@ export default function RangeEditor({ rangeId }: RangeEditorProps) {
           <span className="text-heading font-medium leading-[1.3] max-sm:leading-[30px]">{frequency}%</span>
           <span className="combos text-small text-quiet">{totalCombos.toLocaleString('en-US')} combos</span>
           <span aria-hidden="true" className="at min-h-[21px] truncate text-small">
-            {pointed && `${pointed}, ${pointedLabel?.name ?? 'not painted'}`}
+            {/* The space keeps the line's height, or the grid moves when a hand shows up here. */}
+            {pointed ? `${pointed}, ${pointedLabel?.name ?? 'not painted'}` : '\u00a0'}
           </span>
         </p>
 

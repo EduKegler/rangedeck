@@ -22,7 +22,7 @@ import { isUntouched } from '../lib/untouched';
 import { useRangesStore } from '../stores/rangesStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useToastStore } from '../stores/toastStore';
-import { DEFAULT_CATEGORIES, DEFAULT_RANGE_DEFINITIONS } from '../types/range';
+import { STARTER_DECK } from '../types/range';
 import type { Category, RangeData, RangeDefinition } from '../types/range';
 import {
   trackCategoryCreated,
@@ -46,7 +46,6 @@ import type { MenuItem } from './ui/Menu';
 
 const SettingsDialog = dynamic(() => import('./SettingsDialog'), { ssr: false });
 
-const STARTER = { categories: DEFAULT_CATEGORIES, rangeDefinitions: DEFAULT_RANGE_DEFINITIONS };
 const NO_DATA: RangeData = { labels: [], hands: {} };
 const NAME_LIMIT = 40;
 
@@ -111,7 +110,7 @@ export default function Deck() {
 
   const categories = savedCategories ?? [];
   const definitions = savedDefinitions ?? [];
-  const isStarter = isUntouched({ ranges, categories, rangeDefinitions: definitions }, STARTER);
+  const isStarter = isUntouched({ ranges, categories, rangeDefinitions: definitions }, STARTER_DECK);
   const chartsIn = (categoryId: string) => definitions.filter(chart => chart.categoryId === categoryId);
   const categoryName = (id?: string) => categories.find(category => category.id === id)?.name ?? 'Unknown';
   const shownName = (chart: RangeDefinition) => ranges[chart.id]?.customName || chart.name;
@@ -414,10 +413,10 @@ export default function Deck() {
     <section
       id="deck"
       aria-labelledby="deck-title"
-      className={cn('deck wrap', isStarter && 'untouched', isArranging && 'arranging', !hasHydrated && 'invisible')}
+      className={cn('deck wrap', isStarter && 'untouched', isArranging && 'arranging', !hasHydrated && 'deck-waiting')}
     >
       <div className="mb-14 grid grid-cols-[1fr_auto] items-center max-sm:mb-7">
-        <h2 id="deck-title" className="text-heading font-medium leading-[1.3] tracking-[-.01em]">
+        <h2 id="deck-title" tabIndex={-1} className="outline-0 text-heading font-medium leading-[1.3] tracking-[-.01em]">
           Your charts
         </h2>
         <div className="-mr-2.5 flex items-center gap-3">

@@ -128,6 +128,8 @@ export default async function RootLayout({
       className={schibsted.variable}
       data-chart-size={chartSize}
       style={{ '--name-size': nameSize } as React.CSSProperties}
+      // The home page's script can add data-returning before React starts.
+      suppressHydrationWarning
     >
       <head>
        <meta name="google" content="notranslate" />

@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./stage.css";
 @import "./deck.css";
+@import "./first.css";
 
 @custom-variant dark (&:is(.dark *));
 
