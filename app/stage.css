@@ -156,6 +156,13 @@
     display: grid;
     justify-items: center;
   }
+  .hand > span[data-mark] {
+    line-height: 1.2;
+  }
+  .hand > span[data-mark]::after {
+    content: attr(data-mark);
+    font-weight: 500;
+  }
   .hand::after {
     content: '';
     position: absolute;

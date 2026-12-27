@@ -11,7 +11,9 @@ import { Dialog } from './ui/Dialog';
 import { cn } from '../lib/cn';
 import { setLastChart } from '../lib/lastChart';
 import { useRangesStore } from '../stores/rangesStore';
+import { useSettingsStore } from '../stores/settingsStore';
 import type { Label } from '../types/range';
+import { initialsOf } from '../utils/initials';
 import { ALL_COMBOS, applyStroke, calculateTotalCombos, combosByLabel, startStroke } from '../utils/pokerHands';
 import type { Stroke } from '../utils/pokerHands';
 import {
@@ -59,6 +61,8 @@ export default function RangeEditor({ rangeId }: RangeEditorProps) {
   const setMultipleHandLabels = useRangesStore((state) => state.setMultipleHandLabels);
   const setRangeName = useRangesStore((state) => state.setRangeName);
   const reorderLabel = useRangesStore((state) => state.reorderLabel);
+
+  const labelInitials = useSettingsStore((state) => state.labelInitials);
 
   const rangeData = ranges[rangeId] || { labels: [], hands: {}, customName: undefined };
   const rangeDef = (rangeDefinitions || []).find(r => r.id === rangeId);
@@ -391,8 +395,11 @@ export default function RangeEditor({ rangeId }: RangeEditorProps) {
     }
   };
 
+  const marks = labelInitials ? initialsOf(rangeData.labels) : undefined;
+
   const picker = {
     labels: rangeData.labels,
+    marks,
     activeLabelId,
     comboCounts: combosByLabel(shownHands),
     onSelect: handleSelectLabel,
@@ -476,6 +483,7 @@ export default function RangeEditor({ rangeId }: RangeEditorProps) {
             labels={rangeData.labels}
             hands={shownHands}
             activeLabelId={activeLabelId}
+            marks={marks}
             onPaint={handlePaint}
             onPaintEnd={handlePaintEnd}
             onPoint={setPointed}

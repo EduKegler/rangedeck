@@ -119,7 +119,7 @@ interface RedoUsedParams extends BaseEventParams {
 }
 
 interface SettingsChangedParams extends BaseEventParams {
-  setting_name: 'grid_font_size' | 'card_size';
+  setting_name: 'grid_font_size' | 'card_size' | 'label_initials';
   old_value: number;
   new_value: number;
 }

@@ -15,6 +15,8 @@ interface PokerGridProps {
   labels: Label[];
   hands: { [hand: string]: string };
   activeLabelId: string | null;
+  /** A short text per label, shown on its hands. */
+  marks?: { [labelId: string]: string };
   /** On a page that scrolls, a swipe up or down that starts on the grid has to scroll it. */
   isPageScrollable?: boolean;
   /** Hands the stroke just went over. The first call starts the stroke. */
@@ -32,7 +34,7 @@ const MOVE_PX = 5;
 
 const cellOf = (target: EventTarget): HTMLElement | null => (target as Element).closest<HTMLElement>('[role=gridcell]');
 
-export default function PokerGrid({ name, labels, hands, activeLabelId, isPageScrollable = false, onPaint, onPaintEnd, onPoint }: PokerGridProps) {
+export default function PokerGrid({ name, labels, hands, activeLabelId, marks, isPageScrollable = false, onPaint, onPaintEnd, onPoint }: PokerGridProps) {
   const mode = useColorMode();
   const [tabStop, setTabStop] = useState(0);
   const gridRef = useRef<HTMLDivElement>(null);
@@ -248,6 +250,7 @@ export default function PokerGrid({ name, labels, hands, activeLabelId, isPageSc
                 index={row * 13 + col}
                 isTabStop={row * 13 + col === tabStop}
                 label={own && names[own]}
+                mark={own && marks?.[own]}
                 fill={own && (colors[own] ?? soften('', mode))}
                 corners={corners.map(({ round }) => (round ? 'var(--round)' : '0px')).join(' ')}
                 overlap={overlap}
@@ -265,6 +268,7 @@ interface HandProps {
   index: number;
   isTabStop: boolean;
   label?: string;
+  mark?: string;
   fill?: string;
   corners: string;
   overlap?: string;
@@ -273,7 +277,7 @@ interface HandProps {
 }
 
 // Only plain values as props, so a stroke renders the hands it changes and not all 169.
-const Hand = memo(function Hand({ index, isTabStop, label, fill, corners, overlap, notches }: HandProps) {
+const Hand = memo(function Hand({ index, isTabStop, label, mark, fill, corners, overlap, notches }: HandProps) {
   const row = Math.floor(index / 13);
   const col = index % 13;
   const hand = getHandAtPosition(row, col);
@@ -308,7 +312,7 @@ const Hand = memo(function Hand({ index, isTabStop, label, fill, corners, overla
           />
         );
       })}
-      <span>{hand}</span>
+      <span data-mark={mark}>{hand}</span>
     </button>
   );
 });

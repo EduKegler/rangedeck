@@ -23,6 +23,7 @@ const cookieStorage: StateStorage = {
 interface SettingsActions {
   setGridFontSize: (size: number) => void;
   setCardSize: (size: number) => void;
+  setLabelInitials: (isOn: boolean) => void;
   reset: () => void;
 }
 
@@ -36,6 +37,8 @@ export const useSettingsStore = create<SettingsStore>()(
       setGridFontSize: (size) => set({ gridFontSize: size === 0 ? 0 : Math.max(10, Math.min(16, size)) }),
       
       setCardSize: (size) => set({ cardSize: size }),
+      
+      setLabelInitials: (isOn) => set({ labelInitials: isOn }),
       
       reset: () => set(DEFAULT_SETTINGS),
     }),
