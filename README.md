@@ -4,30 +4,32 @@ A free poker range builder for creating, visualizing, and studying Texas Hold'em
 
 **[Open RangeDeck →](https://rangedeck.kegler.dev)**
 
-![The RangeDeck deck with painted charts in the Opens and Responses categories](docs/screenshot.webp)
+![RangeDeck with the Opens and Responses range categories](docs/screenshot.webp)
 
 ## About
 
-RangeDeck runs in the browser, with no backend and no sign-up. Ranges are saved to localStorage and settings to a cookie. The site uses Google Analytics, and its events include chart and label names.
+RangeDeck is a 100% client-side web app — no backend, no sign-up, no data leaves your browser. Ranges are saved to localStorage and settings to cookies, so everything persists across sessions.
 
 ## Features
 
-- 13×13 grid with all 169 starting hands and combo counts (pairs=6, suited=4, offsuit=12). Paint with the mouse, a finger or the keyboard.
-- Up to 6 labels per chart, each with its own color
-- Categories to group charts (Opens, Responses, Blinds, 3Bet, or your own)
-- Drag and drop to reorder charts and categories
-- Undo and redo for painting and clearing hands
-- Export and import everything as one JSON file
-- Light and dark, following the system
-- Auto-save as you edit
+- **13×13 Interactive Grid** — all 169 starting hands with combo counts (pairs=6, suited=4, offsuit=12)
+- **Labels** — color-code hands with up to 6 labels per range
+- **Categories** — organize ranges into groups (Opens, Responses, Blinds, 3Bet, or custom)
+- **Drag & Drop** — reorder ranges, categories, and labels
+- **Export/Import** — share ranges as compressed JSON files
+- **Undo/Redo** — full history stack for hand edits
+- **Dark Mode** — automatic detection with manual toggle
+- **Auto-Save** — all changes persist instantly to localStorage
 
 ## Tech Stack
 
 - [Next.js 16](https://nextjs.org/) (App Router, React 19, React Compiler)
 - [TypeScript](https://www.typescriptlang.org/) (strict mode)
 - [Tailwind CSS 4](https://tailwindcss.com/)
+- [HeroUI v2](https://www.heroui.com/) (component library)
 - [Zustand 5](https://zustand.docs.pmnd.rs/) (state management)
 - [@dnd-kit](https://dndkit.com/) (drag and drop)
+- [Motion](https://motion.dev/) (animations)
 - [Lucide React](https://lucide.dev/) (icons)
 
 ## Getting Started
