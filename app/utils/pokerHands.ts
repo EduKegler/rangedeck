@@ -56,10 +56,25 @@ export function getHandCombos(hand: string): number {
   }
 }
 
+export function getHandKind(hand: string): 'pair' | 'suited' | 'offsuit' {
+  return hand.length === 2 ? 'pair' : hand.endsWith('s') ? 'suited' : 'offsuit';
+}
+
 export function calculateTotalCombos(hands: { [hand: string]: string }): number {
   return Object.keys(hands).reduce((total, hand) => {
     return total + getHandCombos(hand);
   }, 0);
+}
+
+/** All the starting hands there are, counting suits. */
+export const ALL_COMBOS = 1326;
+
+export function combosByLabel(hands: { [hand: string]: string }): { [labelId: string]: number } {
+  const combos: { [labelId: string]: number } = {};
+  for (const [hand, labelId] of Object.entries(hands)) {
+    combos[labelId] = (combos[labelId] ?? 0) + getHandCombos(hand);
+  }
+  return combos;
 }
 
 export type Cell = readonly [row: number, col: number];
