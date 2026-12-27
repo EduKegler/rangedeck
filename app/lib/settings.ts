@@ -1,10 +1,11 @@
 export interface SettingsState {
+  /** Size of the hand names on the deck's charts, in pixels. 0 hides them. */
   gridFontSize: number;
   cardSize: number;
 }
 
 export const DEFAULT_SETTINGS: SettingsState = {
-  gridFontSize: 10,
+  gridFontSize: 0,
   cardSize: 400,
 };
 
