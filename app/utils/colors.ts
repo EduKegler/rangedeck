@@ -13,6 +13,28 @@ export const PALETTE = [
   { name: 'Sand', value: '#d3c0b1' },
 ];
 
+/** The colors of the first version. */
+export const MORE_COLORS = [
+  { name: 'Red', value: '#ef4444' },
+  { name: 'Orange', value: '#f97316' },
+  { name: 'Amber', value: '#f59e0b' },
+  { name: 'Yellow', value: '#eab308' },
+  { name: 'Lime', value: '#84cc16' },
+  { name: 'Green', value: '#22c55e' },
+  { name: 'Emerald', value: '#10b981' },
+  { name: 'Teal', value: '#14b8a6' },
+  { name: 'Cyan', value: '#06b6d4' },
+  { name: 'Sky', value: '#0ea5e9' },
+  { name: 'Blue', value: '#3b82f6' },
+  { name: 'Indigo', value: '#6366f1' },
+  { name: 'Violet', value: '#8b5cf6' },
+  { name: 'Purple', value: '#a855f7' },
+  { name: 'Fuchsia', value: '#d946ef' },
+  { name: 'Pink', value: '#ec4899' },
+  { name: 'Bright rose', value: '#f43f5e' },
+  { name: 'Slate', value: '#64748b' },
+];
+
 const BAND = {
   light: { darkest: 0.7, lightest: 0.88, chroma: 0.1 },
   dark: { darkest: 0.66, lightest: 0.82, chroma: 0.09 },
@@ -81,4 +103,15 @@ export function soften(hex: string, mode: ColorMode): string {
   const scale = Math.min(1, chroma / (Math.hypot(a, b) || 1));
   const lightness = Math.min(lightest, Math.max(darkest, mode === 'dark' ? L - 0.04 : L));
   return toHex(fromOklab([lightness, a * scale, b * scale]));
+}
+
+/** The first color of the palette that doesn't look like one already in use. Red and Rose are close once drawn. */
+export function freshColor(used: string[], mode: ColorMode): string {
+  const drawn = (hex: string) => toOklab(toLinear(soften(hex, mode)));
+  const looksLike = (first: string, second: string) => {
+    const [a, b] = [drawn(first), drawn(second)];
+    return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 0.05;
+  };
+  const free = PALETTE.find(({ value }) => !used.some(color => looksLike(color, value)));
+  return (free ?? PALETTE[0]).value;
 }

@@ -11,9 +11,7 @@ interface ProvidersProps {
 export default function Providers({ children }: ProvidersProps) {
   return (
     <HeroUIProvider>
-      <main className="dark text-foreground bg-background min-h-dvh">
-        {children}
-      </main>
+      {children}
       <ToastContainer />
     </HeroUIProvider>
   );

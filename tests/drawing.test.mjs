@@ -1,13 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chartPaths, cornersOf } from '../app/utils/chartShape.ts';
-import { INK, PALETTE, contrast, soften } from '../app/utils/colors.ts';
+import { INK, MORE_COLORS, PALETTE, contrast, freshColor, soften } from '../app/utils/colors.ts';
 import { initialsOf } from '../app/utils/initials.ts';
 
 // Colors people can have saved: every picker color of the first version, and the extremes.
-const SAVED = ['#ef4444', '#f97316', '#f59e0b', '#eab308', '#84cc16', '#22c55e', '#10b981', '#14b8a6', '#06b6d4',
-  '#0ea5e9', '#3b82f6', '#6366f1', '#8b5cf6', '#a855f7', '#d946ef', '#ec4899', '#f43f5e', '#64748b',
-  '#000000', '#ffffff', '#00f', ...PALETTE.map(({ value }) => value)];
+const SAVED = ['#000000', '#ffffff', '#00f', ...[...PALETTE, ...MORE_COLORS].map(({ value }) => value)];
 
 test('text reads on every softened color, in light and dark', () => {
   assert.equal(contrast('#000', '#ffffff'), 21);
@@ -23,6 +21,20 @@ test('text reads on every softened color, in light and dark', () => {
 test('softening keeps calm colors as they are, and survives a color it can\'t read', () => {
   for (const { value } of PALETTE) assert.ok(contrast(value, soften(value, 'light')) < 1.05, value);
   assert.equal(soften('tomato', 'light'), soften('#cccccc', 'light'));
+});
+
+test('a new label gets a color that looks different from the others', () => {
+  const [rose, mist, straw] = PALETTE.map(({ value }) => value);
+  assert.equal(freshColor([], 'light'), rose);
+  // Red is what every chart starts with, and it's drawn close to rose.
+  assert.equal(freshColor(['#ef4444'], 'light'), mist);
+  assert.equal(freshColor(['#ef4444', mist], 'dark'), straw);
+  assert.equal(freshColor(PALETTE.map(({ value }) => value), 'light'), rose);
+});
+
+test('no two colors share a name', () => {
+  const names = [...PALETTE, ...MORE_COLORS].map(({ name }) => name);
+  assert.equal(new Set(names).size, names.length);
 });
 
 /** Rows of a small drawing in the top left of the grid. A dot is a blank hand. */
