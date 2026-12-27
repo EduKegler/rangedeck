@@ -8,6 +8,15 @@ import { returningScript } from './lib/untouched';
 import { STARTER_DECK } from './types/range';
 import { APP_DESCRIPTION, APP_NAME, APP_URL, HOME_UPDATED_AT } from './lib/site';
 
+// Google takes the site's name in search from this. Without it, the results can show kegler.dev's.
+const siteJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: APP_NAME,
+  alternateName: "Range Deck",
+  url: `${APP_URL}/`,
+};
+
 const appJsonLd = {
   "@context": "https://schema.org",
   "@type": "WebApplication",
@@ -60,14 +69,14 @@ const faqJsonLd = {
 export default function Home() {
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(appJsonLd) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
-      />
+      {[siteJsonLd, appJsonLd, faqJsonLd].map((data) => (
+        <script
+          key={data["@type"]}
+          type="application/ld+json"
+          // A "<" in the text could close the script tag early.
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }}
+        />
+      ))}
       <script dangerouslySetInnerHTML={{ __html: returningScript(STARTER_DECK) }} />
       <HomeHeader />
       <main id="main-content" tabIndex={-1} className="outline-0">
