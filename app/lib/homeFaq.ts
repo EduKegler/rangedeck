@@ -19,7 +19,7 @@ export const HOME_FAQ: FaqItem[] = [
   },
   {
     question: "Can I export or share my ranges?",
-    answer: "Yes. Export JSON downloads all your ranges in one file. To share them, send the file so the other person can open it with Import JSON. Importing replaces their existing ranges, so they should export a backup first. On small screens, both buttons show only an icon.",
+    answer: "Yes. Export JSON downloads all your ranges in one file. To share them, send the file so the other person can open it with Import JSON. Importing replaces everything they have, so they should export a backup first. Both options are in the menu next to New chart.",
   },
   {
     question: "Can a hand have more than one action?",
