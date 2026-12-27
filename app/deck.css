@@ -1,0 +1,228 @@
+/* The home page: names on the left, things on the right. */
+@layer components {
+  .wrap {
+    width: 100%;
+    max-width: 1316px;
+    margin: 0 auto;
+    padding: 0 48px;
+  }
+
+  /* --cell is the side of one hand in a small chart. The four sizes are the ones people have saved. */
+  .deck {
+    --base: 13px;
+    /* Hand names need room, so the charts grow to fit them. */
+    --cell: min(max(var(--base), calc(var(--name-size) * 2.3)), calc((100vw - 40px) / 13));
+    --cell: min(max(var(--base), round(up, calc(var(--name-size) * 2.3), 1px)), round(down, calc((100vw - 40px) / 13), 1px));
+  }
+  [data-chart-size='280'] .deck {
+    --base: 9px;
+  }
+  [data-chart-size='340'] .deck {
+    --base: 11px;
+  }
+  [data-chart-size='480'] .deck {
+    --base: 17px;
+  }
+
+  .category {
+    display: grid;
+    grid-template-columns: 236px minmax(0, 1fr);
+    margin-bottom: 56px;
+  }
+  .category-name {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 32px;
+    margin-top: -4px;
+  }
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, calc(var(--cell) * 13));
+    gap: 32px;
+    min-height: 40px;
+  }
+
+  .tile {
+    position: relative;
+    touch-action: manipulation;
+  }
+  .tile > a {
+    display: block;
+    border-radius: 12px;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-drag: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .mini {
+    position: relative;
+    display: block;
+    width: calc(var(--cell) * 13);
+    height: calc(var(--cell) * 13);
+    border-radius: calc(var(--cell) * 0.4);
+    background: var(--tile);
+  }
+  .mini > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .mini-names {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(13, 1fr);
+    grid-auto-rows: 1fr;
+    place-items: center;
+    font-size: var(--name-size);
+    line-height: 1;
+    color: var(--quiet);
+  }
+  .mini-names > .on {
+    color: #22261f;
+  }
+  .tile-caption {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    height: 22px;
+    margin-top: 10px;
+    font-size: var(--size-small);
+  }
+  .tile-caption > [data-name] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tile-share {
+    margin-left: auto;
+    color: var(--quiet);
+  }
+
+  /* A blank chart is a soft card with its name in the middle. */
+  .tile.blank .tile-caption {
+    position: absolute;
+    inset: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    height: calc(var(--cell) * 13);
+    margin: 0;
+    padding: 0 8px;
+    font-size: 16px;
+    line-height: 1.3;
+    text-align: center;
+  }
+  .tile.blank .tile-caption > [data-name] {
+    max-height: 100%;
+    white-space: normal;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  .dab {
+    fill: var(--dab);
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .dab.near,
+  .tile > a:focus-visible .dab {
+    opacity: 0.6;
+  }
+
+  /* The menus wait for the mouse or the keyboard. With neither, they wait for "Rename, move or delete". */
+  .tile-menu {
+    position: absolute;
+    right: -8px;
+    bottom: -5px;
+  }
+  .tile.blank .tile-menu {
+    top: calc(var(--cell) * 13 - 34px);
+    right: 2px;
+    bottom: auto;
+  }
+  .tile-menu > button,
+  .category-name > button {
+    opacity: 0;
+  }
+  .tile:has(:focus-visible) > .tile-menu > button,
+  .tile-menu > button[aria-expanded='true'],
+  .category-name:has(:focus-visible) > button,
+  .category-name > button[aria-expanded='true'] {
+    opacity: 1;
+  }
+  .tile:has(:focus-visible) .tile-share {
+    visibility: hidden;
+  }
+  @media (hover: hover) {
+    .tile:hover > .tile-menu > button,
+    .category-name:hover > button {
+      opacity: 1;
+    }
+    .tile:hover .tile-share {
+      visibility: hidden;
+    }
+  }
+  @media (hover: none) {
+    .deck:not(.arranging) :is(.tile-menu, .category-name) > button {
+      visibility: hidden;
+    }
+    .deck.arranging :is(.tile-menu, .category-name) > button {
+      opacity: 1;
+    }
+    .deck.arranging .tile-caption {
+      padding-right: 28px;
+    }
+    .tile-share {
+      margin-left: 0;
+    }
+    .tile:has(:focus-visible) .tile-share {
+      visibility: visible;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .wrap {
+      padding: 0 20px;
+    }
+    .category {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .category-name {
+      margin: 0 0 12px;
+    }
+  }
+
+  @media (max-width: 639px) {
+    /* Two charts per row. */
+    .deck,
+    [data-chart-size='340'] .deck {
+      --base: 12px;
+      --base: round(down, calc((100vw - 56px) / 26), 0.5px);
+    }
+    /* Three, when they're small or all still blank. */
+    .deck.untouched,
+    [data-chart-size] .deck.untouched,
+    [data-chart-size='280'] .deck {
+      --base: 8px;
+      --base: round(down, calc((100vw - 72px) / 39), 0.5px);
+    }
+    [data-chart-size='480'] .deck:not(.untouched) {
+      --base: round(down, calc((100vw - 40px) / 13), 1px);
+    }
+    .category {
+      margin-bottom: 36px;
+    }
+    .tiles {
+      gap: 20px 16px;
+      justify-content: space-between;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dab {
+      transition: none;
+    }
+  }
+}

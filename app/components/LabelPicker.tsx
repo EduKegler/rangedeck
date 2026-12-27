@@ -102,7 +102,7 @@ export default function LabelPicker({
             {!isRow && (
               <Menu
                 label={`Options for ${label.name}`}
-                className="sm:h-10 sm:w-8 sm:opacity-0 sm:group-hover/label:opacity-100 sm:group-focus-within/label:opacity-100 sm:aria-expanded:opacity-100 pointer-coarse:opacity-100"
+                className="h-10 w-10 sm:w-8 sm:opacity-0 sm:group-hover/label:opacity-100 sm:group-focus-within/label:opacity-100 sm:aria-expanded:opacity-100 pointer-coarse:opacity-100"
                 items={[
                   { text: 'Edit', onSelect: () => onEdit(label) },
                   { text: 'Move up', disabled: index === 0, onSelect: () => onMove(label.id, 'up') },

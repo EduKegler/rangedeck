@@ -1,4 +1,4 @@
-import RangeList from './components/RangeList';
+import Deck from './components/Deck';
 import HomeContent from './components/HomeContent';
 import Footer from './components/Footer';
 import { HOME_FAQ } from './lib/homeFaq';
@@ -64,8 +64,13 @@ export default function Home() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
       />
-      <RangeList />
-      <HomeContent />
+      <header className="wrap flex h-24 items-center max-sm:h-15">
+        <span className="font-medium">RangeDeck</span>
+      </header>
+      <main id="main-content" tabIndex={-1} className="pt-6 outline-0 max-sm:pt-2">
+        <Deck />
+        <HomeContent />
+      </main>
       <Footer />
     </>
   );

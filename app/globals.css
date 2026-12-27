@@ -1,6 +1,6 @@
 @import "tailwindcss";
 @import "./stage.css";
-@source '../node_modules/@heroui/theme/dist/**/*.{js,ts,jsx,tsx}';
+@import "./deck.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -22,9 +22,7 @@
   --color-grid-cell: var(--grid-cell);
   --color-surface-raised: var(--surface-raised);
   --color-grid-bg: var(--grid-bg);
-  --font-sans: var(--font-inter);
-  --font-mono: var(--font-jetbrains-mono);
-}
+  }
 
 .dark {
   --background: #0c1220;
@@ -37,7 +35,7 @@
   --grid-bg: #080d18;
 }
 
-/* The new look: one typeface, two weights, four sizes. It follows the system's light or dark. */
+/* One typeface, two weights, four sizes. It follows the system's light or dark. */
 :root {
   --paper: #f7f8f5;
   --ink: #22261f;
@@ -89,43 +87,38 @@
   --text-heading: var(--size-heading);
   --text-body: 16px;
   --text-small: var(--size-small);
-  --font-look: var(--font-schibsted);
+}
+
+html {
+  color-scheme: light dark;
+  -webkit-text-size-adjust: 100%;
+}
+
+html,
+body {
+  background: var(--paper);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans), Inter, system-ui, sans-serif;
   margin: 0;
   min-width: 320px;
   min-height: 100dvh;
+  color: var(--ink);
+  font: 400 16px/1.5 var(--font-schibsted), system-ui, sans-serif;
 }
 
-button {
-  font-family: inherit;
-  cursor: pointer;
+@layer base {
+  button {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
 }
 
-button:focus-visible {
-  outline: 2px solid #3b82f6;
-  outline-offset: 2px;
-}
-
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-::-webkit-scrollbar-track {
-  background: var(--background);
-}
-::-webkit-scrollbar-thumb {
-  background: var(--border);
-  border-radius: 4px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #3b82f6;
-}
-
+/* From here down: the old look. Only the leftovers of the cleanup. */
 .grid-text {
   font-family: var(--font-mono), 'JetBrains Mono', monospace;
   font-weight: 700;
@@ -173,27 +166,6 @@ button:focus-visible {
   background: #3b82f6;
 }
 
-:root {
-  --settings-card-size: 400px;
-  --settings-grid-font-size: 10px;
-}
-
-.range-card {
-  width: var(--settings-card-size);
-  transition: width 200ms ease-out;
-}
-
-.range-card-placeholder {
-  width: var(--settings-card-size);
-  min-height: var(--settings-card-size);
-  transition: width 200ms ease-out, min-height 200ms ease-out;
-}
-
-.grid-hand-text {
-  font-size: var(--settings-grid-font-size);
-  transition: font-size 200ms ease-out;
-}
-
 /* Screen reader only - visually hidden but accessible to screen readers */
 .sr-only {
   position: absolute;
@@ -219,9 +191,9 @@ button:focus-visible {
   overflow: visible;
   clip: auto;
   white-space: normal;
-  background-color: #3b82f6;
-  color: white;
-  font-weight: 600;
+  background-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 500;
   border-radius: 0.5rem;
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
 }
@@ -242,25 +214,5 @@ button:focus-visible {
   .glow-border-hover:hover {
     border-color: rgba(59,130,246,0.35);
     box-shadow: 0 0 18px rgba(59,130,246,0.1), 0 0 4px rgba(59,130,246,0.15);
-  }
-}
-
-/* A page with .look somewhere inside gets the new look, the others keep the old one. */
-html:has(.look) {
-  color-scheme: light dark;
-  -webkit-text-size-adjust: 100%;
-}
-html:has(.look),
-html:has(.look) body {
-  background: var(--paper);
-}
-html:has(.look) body {
-  color: var(--ink);
-  font: 400 16px/1.5 var(--font-schibsted), system-ui, sans-serif;
-}
-@layer base {
-  html:has(.look) :focus-visible {
-    outline: 2px solid var(--ink);
-    outline-offset: 3px;
   }
 }

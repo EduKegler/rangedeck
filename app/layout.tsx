@@ -1,33 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono, Schibsted_Grotesk } from "next/font/google";
+import { Schibsted_Grotesk } from "next/font/google";
 import { cookies } from "next/headers";
 import Script from "next/script";
 import "./globals.css";
 import Providers from "./providers";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import { parseSettingsCookie, SETTINGS_COOKIE_NAME } from "./lib/settings";
+import { parseSettingsCookie, settingsAttributes, SETTINGS_COOKIE_NAME } from "./lib/settings";
 import { APP_DESCRIPTION, APP_NAME, APP_TITLE, APP_URL } from "./lib/site";
 
 const GA_TRACKING_ID = "G-FPV25X5LSS";
 
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-jetbrains-mono",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-// The new look. Only fetched by screens that use it.
 const schibsted = Schibsted_Grotesk({
   variable: "--font-schibsted",
   subsets: ["latin"],
   display: "swap",
-  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -121,10 +107,10 @@ export const viewport: Viewport = {
   maximumScale: 5,
   userScalable: true,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0c1220" },
+    { media: "(prefers-color-scheme: light)", color: "#f7f8f5" },
+    { media: "(prefers-color-scheme: dark)", color: "#1a1b19" },
   ],
-  colorScheme: "dark light",
+  colorScheme: "light dark",
 };
 
 export default async function RootLayout({
@@ -134,16 +120,14 @@ export default async function RootLayout({
 }>) {
   const cookieStore = await cookies();
   const settingsCookie = cookieStore.get(SETTINGS_COOKIE_NAME)?.value;
-  const settings = parseSettingsCookie(settingsCookie);
+  const { chartSize, nameSize } = settingsAttributes(parseSettingsCookie(settingsCookie));
 
   return (
-    <html 
-      lang="en" 
-      className="dark"
-      style={{
-        '--settings-card-size': `${settings.cardSize}px`,
-        '--settings-grid-font-size': `${settings.gridFontSize}px`,
-      } as React.CSSProperties}
+    <html
+      lang="en"
+      className={schibsted.variable}
+      data-chart-size={chartSize}
+      style={{ '--name-size': nameSize } as React.CSSProperties}
     >
       <head>
        <meta name="google" content="notranslate" />
@@ -160,9 +144,7 @@ export default async function RootLayout({
           `}
         </Script>
       </head>
-      <body
-        className={`${inter.variable} ${jetbrainsMono.variable} ${schibsted.variable} antialiased`}
-      >
+      <body className="antialiased">
         <a href="#main-content" className="sr-only">
           Skip to main content
         </a>
