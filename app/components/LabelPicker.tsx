@@ -19,6 +19,8 @@ interface LabelPickerProps extends LabelActions {
   labels: Label[];
   activeLabelId: string | null;
   comboCounts: { [labelId: string]: number };
+  /** The same short texts the grid shows on the hands. */
+  marks?: { [labelId: string]: string };
   /** A row to pick from, under the grid on a phone. The menus are in the "Labels" dialog there. */
   isRow?: boolean;
 }
@@ -27,6 +29,7 @@ export default function LabelPicker({
   labels,
   activeLabelId,
   comboCounts,
+  marks,
   isRow = false,
   onSelect,
   onEdit,
@@ -86,11 +89,14 @@ export default function LabelPicker({
               <span
                 aria-hidden="true"
                 className={cn(
-                  'size-4 shrink-0 rounded-md bg-(--fill) transition-transform motion-reduce:transition-none',
-                  !isActive && 'scale-[.62]'
+                  'shrink-0 rounded-md bg-(--fill) transition-transform motion-reduce:transition-none',
+                  marks ? 'grid size-5.5 place-items-center text-[11px] font-medium text-[#22261f]' : 'size-4',
+                  !marks && !isActive && 'scale-[.62]'
                 )}
                 style={{ '--fill': soften(label.color, mode) } as CSSProperties}
-              />
+              >
+                {marks?.[label.id]}
+              </span>
               <span className={isRow ? 'whitespace-nowrap' : 'flex-1 truncate'}>{label.name}</span>
               {!isRow && labels.length > 1 && (
                 <span className="text-small font-normal text-quiet">

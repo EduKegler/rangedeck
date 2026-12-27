@@ -24,6 +24,7 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
   const saved = useSettingsStore();
   const [cardSize, setCardSize] = useState(saved.cardSize);
   const [gridFontSize, setGridFontSize] = useState(saved.gridFontSize);
+  const [labelInitials, setLabelInitials] = useState(saved.labelInitials);
 
   const handleSave = () => {
     if (saved.gridFontSize !== gridFontSize) {
@@ -40,8 +41,16 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
         new_value: cardSize,
       });
     }
+    if (saved.labelInitials !== labelInitials) {
+      trackSettingsChanged({
+        setting_name: 'label_initials',
+        old_value: Number(saved.labelInitials),
+        new_value: Number(labelInitials),
+      });
+    }
     saved.setGridFontSize(gridFontSize);
     saved.setCardSize(cardSize);
+    saved.setLabelInitials(labelInitials);
     applySettings({ gridFontSize, cardSize });
   };
 
@@ -53,11 +62,21 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
       <Setting text="Hand names on charts">
         <Select value={gridFontSize} options={NAME_SIZES} onChange={setGridFontSize} />
       </Setting>
+      <Setting text="Label initials on painted hands">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={labelInitials}
+          onChange={(e) => setLabelInitials(e.target.checked)}
+          className="relative h-6.5 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-quiet after:absolute after:left-[3px] after:top-[3px] after:size-5 after:rounded-full after:bg-pop after:transition-transform checked:bg-accent checked:after:translate-x-4.5 motion-reduce:after:transition-none"
+        />
+      </Setting>
       <Button
         variant="text"
         onClick={() => {
           setCardSize(DEFAULT_SETTINGS.cardSize);
           setGridFontSize(DEFAULT_SETTINGS.gridFontSize);
+          setLabelInitials(DEFAULT_SETTINGS.labelInitials);
         }}
       >
         Reset to default
