@@ -36,6 +36,61 @@
   --grid-bg: #080d18;
 }
 
+/* The new look: one typeface, two weights, four sizes. It follows the system's light or dark. */
+:root {
+  --paper: #f7f8f5;
+  --ink: #22261f;
+  --quiet: #646960;
+  --faint: #22261f14;
+  --pop: #ffffff;
+  --accent: #3d6551;
+  --on-accent: #ffffff;
+  --tile: #22261f0b;
+  --dab: #d98d8b;
+  --size-title: 40px;
+  --size-heading: 20px;
+  --size-small: 14px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #1a1b19;
+    --ink: #e6e8e2;
+    --quiet: #9b9f96;
+    --faint: #e6e8e214;
+    --pop: #252723;
+    --accent: #a9c7b5;
+    --on-accent: #1a1b19;
+    --tile: #e6e8e20d;
+    --dab: #c98280;
+  }
+}
+
+@media (max-width: 639px) {
+  :root {
+    --size-title: 28px;
+    --size-heading: 16px;
+    --size-small: 13px;
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-quiet: var(--quiet);
+  --color-faint: var(--faint);
+  --color-pop: var(--pop);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-tile: var(--tile);
+  --color-dab: var(--dab);
+  --text-title: var(--size-title);
+  --text-heading: var(--size-heading);
+  --text-body: 16px;
+  --text-small: var(--size-small);
+  --font-look: var(--font-schibsted);
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
@@ -186,5 +241,25 @@ button:focus-visible {
   .glow-border-hover:hover {
     border-color: rgba(59,130,246,0.35);
     box-shadow: 0 0 18px rgba(59,130,246,0.1), 0 0 4px rgba(59,130,246,0.15);
+  }
+}
+
+/* A page with .look somewhere inside gets the new look, the others keep the old one. */
+html:has(.look) {
+  color-scheme: light dark;
+  -webkit-text-size-adjust: 100%;
+}
+html:has(.look),
+html:has(.look) body {
+  background: var(--paper);
+}
+html:has(.look) body {
+  color: var(--ink);
+  font: 400 16px/1.5 var(--font-schibsted), system-ui, sans-serif;
+}
+@layer base {
+  html:has(.look) :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
   }
 }
