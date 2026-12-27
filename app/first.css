@@ -32,16 +32,18 @@
     justify-items: start;
   }
   /* The heart comes in slower than paint does. */
-  .drawing-heart .hand {
-    transition-duration: 0.45s;
-  }
-  .drawing-heart .hand::after {
-    transition:
-      opacity 0.45s,
-      border-radius 0.4s 0.1s;
-  }
-  .drawing-heart .hand > i {
-    animation-delay: 0.3s;
+  @media (prefers-reduced-motion: no-preference) {
+    .drawing-heart .hand {
+      transition-duration: 0.45s;
+    }
+    .drawing-heart .hand::after {
+      transition:
+        opacity 0.45s,
+        border-radius 0.4s 0.1s;
+    }
+    .drawing-heart .hand > i {
+      animation-delay: 0.3s;
+    }
   }
   .deck {
     padding-top: 72px;

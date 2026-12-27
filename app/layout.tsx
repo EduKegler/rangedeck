@@ -60,7 +60,7 @@ export const metadata: Metadata = {
 
   icons: {
     icon: [
-      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/favicon.ico", sizes: "16x16 32x32 48x48" },
     ],
     shortcut: "/favicon.ico",
   },
@@ -96,7 +96,7 @@ export const metadata: Metadata = {
     "apple-mobile-web-app-status-bar-style": "black-translucent",
     "apple-mobile-web-app-title": APP_NAME,
     "mobile-web-app-capable": "yes",
-    "msapplication-TileColor": "#3b82f6",
+    "msapplication-TileColor": "#1a1b19",
     "msapplication-config": "/browserconfig.xml",
   },
 };
