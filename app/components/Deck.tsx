@@ -445,7 +445,7 @@ export default function Deck() {
           />
         </div>
         {isStarter && (
-          <p className="col-span-full mt-0.5 text-quiet">You start with 15 blank charts. Pick one and paint it.</p>
+          <p className="col-span-full mt-0.5 text-pretty text-quiet">You start with 15 blank charts. Pick one and paint it.</p>
         )}
       </div>
       <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={handleImport} />
