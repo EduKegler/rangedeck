@@ -4,8 +4,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { RangesState, RangeData } from '../types/range';
 import { DEFAULT_CATEGORIES, DEFAULT_RANGE_DEFINITIONS } from '../types/range';
-
-export const RANGES_STORAGE_KEY = 'rangedeck-ranges';
+import { RANGES_STORAGE_KEY } from '../lib/untouched';
 
 function generateLabelId(): string {
   return `label_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
@@ -49,6 +48,7 @@ interface RangesActions {
   reorderCategoryByIndex: (fromIndex: number, toIndex: number) => void;
   deleteCategory: (categoryId: string) => boolean;
   createRange: (name: string, categoryId: string) => string;
+  createPaintedRange: (name: string, label: { name: string; color: string }, hands: string[]) => { id: string; categoryName: string };
   deleteRange: (rangeId: string) => void;
   reorderRange: (rangeId: string, targetIndex: number) => void;
   moveRangeToCategory: (rangeId: string, newCategoryId: string) => void;
@@ -302,6 +302,27 @@ export const useRangesStore = create<RangesStore>()(
           },
         }));
         return rangeId;
+      },
+
+      // Goes first in the first category. With no category left, it makes one.
+      createPaintedRange: (name, label, hands) => {
+        const id = `range_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+        const labelId = generateLabelId();
+        const saved = get().categories || [];
+        const categories = saved.length > 0 ? saved : [DEFAULT_CATEGORIES[0]];
+
+        set((state) => ({
+          categories,
+          rangeDefinitions: [{ id, name, categoryId: categories[0].id }, ...(state.rangeDefinitions || [])],
+          ranges: {
+            ...state.ranges,
+            [id]: {
+              labels: [{ id: labelId, ...label }],
+              hands: Object.fromEntries(hands.map(hand => [hand, labelId])),
+            },
+          },
+        }));
+        return { id, categoryName: categories[0].name };
       },
 
       deleteRange: (rangeId: string) => {

@@ -1,0 +1,229 @@
+/*
+ * The paint screen: the grid with a column on each side. The first screen and the editor share it,
+ * so a chart kept from one opens in the other without moving.
+ */
+@layer components {
+  .stage {
+    --cell-h: clamp(34px, calc((100svh - 276px) / 13), 52px);
+    --cell-h: round(down, clamp(34px, calc((100svh - 276px) / 13), 52px), 1px);
+    --cell-w: min(calc(var(--cell-h) + 4px), calc((100vw - 40px) / 13));
+    --round: 13px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    grid-template-rows: 118px auto 1fr;
+    padding: 16px 48px 40px;
+  }
+  .stage-head {
+    grid-area: 1 / 2;
+    align-self: end;
+    min-width: 0;
+    padding-bottom: 40px;
+  }
+  .stage-board {
+    grid-area: 2 / 2 / 4 / 3;
+  }
+  .stage-count {
+    grid-area: 2 / 3;
+    display: grid;
+    align-content: start;
+    min-width: 0;
+    padding-left: 56px;
+  }
+  .stage-side {
+    grid-area: 3 / 3;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+    padding: 20px 0 0 56px;
+  }
+
+  @media (max-width: 1100px) {
+    .stage {
+      grid-template-columns: auto;
+      grid-template-rows: none;
+      justify-content: center;
+      padding: 8px 20px 40px;
+    }
+    .stage-head,
+    .stage-board,
+    .stage-count,
+    .stage-side {
+      grid-area: auto;
+    }
+    .stage-head {
+      padding-bottom: 20px;
+    }
+    .stage-count {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      padding: 0 0 12px;
+    }
+    .stage-count > .at {
+      flex: 1;
+    }
+    .stage-count > .combos {
+      order: 1;
+    }
+    .stage-side {
+      padding: 20px 0 0;
+    }
+  }
+
+  @media (max-width: 639px) {
+    .stage {
+      --cell-w: 27px;
+      --cell-w: round(down, calc((100vw - 32px) / 13), 1px);
+      --cell-h: 31px;
+      --round: 9px;
+      grid-template-columns: calc(var(--cell-w) * 13);
+      padding: 8px 0 24px;
+    }
+    .stage-head {
+      padding-bottom: 18px;
+    }
+    .stage-side {
+      padding-top: 14px;
+    }
+
+    /* In the editor everything fits one phone screen, because a finger on the grid paints and can't scroll. */
+    .editor .stage {
+      --cell-h: 30px;
+      --cell-h: round(down, clamp(22px, calc((100dvh - 194px - env(safe-area-inset-bottom)) / 13), 40px), 1px);
+      grid-template-columns: minmax(0, 1fr) auto;
+      width: calc(var(--cell-w) * 13);
+      margin: 0 auto;
+      padding: 0;
+    }
+    .editor .stage-head {
+      padding-bottom: 12px;
+    }
+    .editor .stage-count {
+      display: grid;
+      grid-template-columns: auto auto;
+      justify-content: end;
+      align-content: end;
+      gap: 0 10px;
+      padding-bottom: 12px;
+      text-align: right;
+    }
+    .editor .stage-count > .combos {
+      order: -1;
+      align-self: center;
+    }
+    .editor .stage-count > .at {
+      grid-column: 1 / -1;
+      max-width: 190px;
+    }
+    .editor .stage-board,
+    .editor .stage-side {
+      grid-column: 1 / -1;
+    }
+    .editor .stage-side {
+      flex-direction: row;
+      align-items: center;
+      gap: 12px;
+      padding-top: 10px;
+    }
+  }
+
+  .hands {
+    display: grid;
+    grid-template-columns: repeat(13, var(--cell-w));
+    grid-auto-rows: var(--cell-h);
+    justify-content: center;
+    cursor: crosshair;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .hand {
+    position: relative;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    cursor: inherit;
+    font-size: var(--size-small);
+    line-height: 1.5;
+    color: var(--quiet);
+    transition: color 0.15s;
+  }
+  .hand > span {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    justify-items: center;
+  }
+  .hand > span[data-mark] {
+    line-height: 1.2;
+  }
+  .hand > span[data-mark]::after {
+    content: attr(data-mark);
+    font-weight: 500;
+  }
+  .hand::after {
+    content: '';
+    position: absolute;
+    inset: var(--overlap, 0);
+    border-radius: var(--corners);
+    background: var(--fill);
+    opacity: 0;
+    transition:
+      opacity 0.16s,
+      border-radius 0.2s;
+  }
+  .hand[aria-selected='true'] {
+    color: #22261f;
+  }
+  .hand[aria-selected='true']::after {
+    opacity: 1;
+  }
+  /* The notch a round corner leaves inside a shape. It waits for the hands around it to fade in. */
+  .hand > i {
+    position: absolute;
+    width: var(--round);
+    height: var(--round);
+    animation: notch 0s 0.11s backwards;
+  }
+  .hand:focus-visible {
+    z-index: 2;
+    outline: 2px solid var(--ink);
+    outline-offset: -3px;
+    border-radius: var(--round);
+  }
+  .hand[aria-selected='true']:focus-visible {
+    outline-color: #22261f;
+  }
+  @media (hover: hover) {
+    .hands:not(:active) .hand[aria-selected='false']:hover {
+      color: var(--ink);
+    }
+    .hands:not(:active) .hand[aria-selected='false']:hover::after {
+      background: var(--tip);
+      border-radius: var(--round);
+      opacity: 0.4;
+    }
+  }
+  @media (max-width: 639px) {
+    .hand {
+      font-size: 11px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hand,
+    .hand::after {
+      transition: none;
+    }
+    .hand > i {
+      animation: none;
+    }
+  }
+}
+
+@keyframes notch {
+  from {
+    visibility: hidden;
+  }
+}

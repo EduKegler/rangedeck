@@ -59,4 +59,7 @@ export const DEFAULT_RANGE_DEFINITIONS: RangeDefinition[] = [
   { id: 'linear-3bet', name: 'Linear 3Bet', categoryId: '3bet' },
 ];
 
+/** What the app saves on a first visit, besides the blank charts themselves. */
+export const STARTER_DECK = { categories: DEFAULT_CATEGORIES, rangeDefinitions: DEFAULT_RANGE_DEFINITIONS };
+
 export const RANGE_DEFINITIONS = DEFAULT_RANGE_DEFINITIONS;

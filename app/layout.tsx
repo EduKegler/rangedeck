@@ -1,23 +1,17 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Schibsted_Grotesk } from "next/font/google";
 import { cookies } from "next/headers";
 import Script from "next/script";
 import "./globals.css";
 import Providers from "./providers";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import { parseSettingsCookie, SETTINGS_COOKIE_NAME } from "./lib/settings";
+import { parseSettingsCookie, settingsAttributes, SETTINGS_COOKIE_NAME } from "./lib/settings";
 import { APP_DESCRIPTION, APP_NAME, APP_TITLE, APP_URL } from "./lib/site";
 
 const GA_TRACKING_ID = "G-FPV25X5LSS";
 
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-jetbrains-mono",
+const schibsted = Schibsted_Grotesk({
+  variable: "--font-schibsted",
   subsets: ["latin"],
   display: "swap",
 });
@@ -66,7 +60,7 @@ export const metadata: Metadata = {
 
   icons: {
     icon: [
-      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/favicon.ico", sizes: "16x16 32x32 48x48" },
     ],
     shortcut: "/favicon.ico",
   },
@@ -102,7 +96,7 @@ export const metadata: Metadata = {
     "apple-mobile-web-app-status-bar-style": "black-translucent",
     "apple-mobile-web-app-title": APP_NAME,
     "mobile-web-app-capable": "yes",
-    "msapplication-TileColor": "#3b82f6",
+    "msapplication-TileColor": "#1a1b19",
     "msapplication-config": "/browserconfig.xml",
   },
 };
@@ -113,10 +107,10 @@ export const viewport: Viewport = {
   maximumScale: 5,
   userScalable: true,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0c1220" },
+    { media: "(prefers-color-scheme: light)", color: "#f7f8f5" },
+    { media: "(prefers-color-scheme: dark)", color: "#1a1b19" },
   ],
-  colorScheme: "dark light",
+  colorScheme: "light dark",
 };
 
 export default async function RootLayout({
@@ -126,16 +120,16 @@ export default async function RootLayout({
 }>) {
   const cookieStore = await cookies();
   const settingsCookie = cookieStore.get(SETTINGS_COOKIE_NAME)?.value;
-  const settings = parseSettingsCookie(settingsCookie);
+  const { chartSize, nameSize } = settingsAttributes(parseSettingsCookie(settingsCookie));
 
   return (
-    <html 
-      lang="en" 
-      className="dark"
-      style={{
-        '--settings-card-size': `${settings.cardSize}px`,
-        '--settings-grid-font-size': `${settings.gridFontSize}px`,
-      } as React.CSSProperties}
+    <html
+      lang="en"
+      className={schibsted.variable}
+      data-chart-size={chartSize}
+      style={{ '--name-size': nameSize } as React.CSSProperties}
+      // The home page's script can add data-returning before React starts.
+      suppressHydrationWarning
     >
       <head>
        <meta name="google" content="notranslate" />
@@ -152,9 +146,7 @@ export default async function RootLayout({
           `}
         </Script>
       </head>
-      <body
-        className={`${inter.variable} ${jetbrainsMono.variable} antialiased`}
-      >
+      <body className="antialiased">
         <a href="#main-content" className="sr-only">
           Skip to main content
         </a>

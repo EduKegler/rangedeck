@@ -1,0 +1,138 @@
+/*
+ * The first screen. The script in page.tsx puts data-returning on <html> for someone with charts of
+ * their own, before the first paint. Then only the name and the headline stay, and the deck comes first.
+ */
+@layer components {
+  .first-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 96px;
+    padding: 0 48px;
+  }
+  .first {
+    min-height: calc(100svh - 96px);
+  }
+  .first-head {
+    align-self: start;
+    min-height: 118px;
+  }
+  .first-head > h1 {
+    margin-left: -2px;
+    font-size: var(--size-title);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.022em;
+  }
+  .first-note {
+    max-width: 160px;
+  }
+  .first-actions {
+    display: grid;
+    justify-items: start;
+  }
+  /* The heart comes in slower than paint does. */
+  @media (prefers-reduced-motion: no-preference) {
+    .drawing-heart .hand {
+      transition-duration: 0.45s;
+    }
+    .drawing-heart .hand::after {
+      transition:
+        opacity 0.45s,
+        border-radius 0.4s 0.1s;
+    }
+    .drawing-heart .hand > i {
+      animation-delay: 0.3s;
+    }
+  }
+  .deck {
+    padding-top: 72px;
+  }
+
+  @media (max-width: 1100px) {
+    .first-head {
+      min-height: 0;
+    }
+    /* Room for the buttons from the start, so the first stroke moves nothing. */
+    .first .stage-side {
+      min-height: 52px;
+    }
+    .first-note {
+      max-width: none;
+    }
+    .first-actions {
+      display: flex;
+      gap: 24px;
+    }
+  }
+  @media (max-width: 639px) {
+    .first-bar {
+      height: 60px;
+      padding: 0 20px;
+    }
+    .first {
+      min-height: calc(100lvh - 60px);
+    }
+    .first .stage-side {
+      min-height: 58px;
+    }
+  }
+
+  [data-returning] .first-only,
+  [data-returning] .first :is(.stage-count, .stage-board, .stage-side) {
+    display: none;
+  }
+  [data-returning] .first-bar {
+    max-width: 1316px;
+    margin: 0 auto;
+  }
+  [data-returning] .first {
+    min-height: 0;
+  }
+  [data-returning] .first > .stage {
+    display: block;
+    padding: 0;
+  }
+  [data-returning] .first-head {
+    position: absolute;
+    top: 0;
+    left: calc(max(48px, (100vw - 1220px) / 2) + 98px);
+    display: flex;
+    align-items: center;
+    height: 96px;
+    min-height: 0;
+    padding: 0;
+  }
+  [data-returning] .first-head > h1 {
+    margin: 0;
+    font-size: var(--size-body);
+    font-weight: 400;
+    line-height: 1.5;
+    letter-spacing: 0;
+    color: var(--quiet);
+  }
+  [data-returning] .deck {
+    padding-top: 24px;
+  }
+  /* The saved charts are only known once the app starts. Until then, no deck instead of a wrong one. */
+  [data-returning] .deck-waiting {
+    visibility: hidden;
+  }
+  @media (max-width: 900px) {
+    [data-returning] .first-bar {
+      padding: 0 20px;
+    }
+    [data-returning] .first-head {
+      left: 118px;
+    }
+  }
+  @media (max-width: 639px) {
+    [data-returning] .first-head {
+      left: 112px;
+      height: 60px;
+    }
+    [data-returning] .deck {
+      padding-top: 8px;
+    }
+  }
+}

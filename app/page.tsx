@@ -1,7 +1,11 @@
-import RangeList from './components/RangeList';
+import Deck from './components/Deck';
+import FirstScreen from './components/FirstScreen';
+import HomeHeader from './components/HomeHeader';
 import HomeContent from './components/HomeContent';
 import Footer from './components/Footer';
 import { HOME_FAQ } from './lib/homeFaq';
+import { returningScript } from './lib/untouched';
+import { STARTER_DECK } from './types/range';
 import { APP_DESCRIPTION, APP_NAME, APP_URL, HOME_UPDATED_AT } from './lib/site';
 
 const appJsonLd = {
@@ -64,8 +68,13 @@ export default function Home() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
       />
-      <RangeList />
-      <HomeContent />
+      <script dangerouslySetInnerHTML={{ __html: returningScript(STARTER_DECK) }} />
+      <HomeHeader />
+      <main id="main-content" tabIndex={-1} className="outline-0">
+        <FirstScreen />
+        <Deck />
+        <HomeContent />
+      </main>
       <Footer />
     </>
   );

@@ -1,18 +1,20 @@
 'use client';
 
 import { useState, useEffect, useEffectEvent, useRef, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
-import { Input } from '@heroui/react';
-import { ArrowLeft, Pencil, Check, X, Undo2, Redo2 } from 'lucide-react';
-import Button from './button';
+import Link from 'next/link';
+import { Undo2, Redo2 } from 'lucide-react';
 import PokerGrid from './PokerGrid';
-import LabelSidebar from './LabelSidebar';
-import LabelModal from './LabelModal';
-import PhoneLabels from './PhoneLabels';
-import Footer from './Footer';
+import LabelDialog from './LabelDialog';
+import LabelPicker from './LabelPicker';
+import { Button, buttonLook } from './ui/Button';
+import { Dialog } from './ui/Dialog';
+import { cn } from '../lib/cn';
+import { setLastChart } from '../lib/lastChart';
 import { useRangesStore } from '../stores/rangesStore';
+import { useSettingsStore } from '../stores/settingsStore';
 import type { Label } from '../types/range';
-import { applyStroke, calculateTotalCombos, startStroke } from '../utils/pokerHands';
+import { initialsOf } from '../utils/initials';
+import { ALL_COMBOS, applyStroke, calculateTotalCombos, combosByLabel, startStroke } from '../utils/pokerHands';
 import type { Stroke } from '../utils/pokerHands';
 import {
   trackRangeEdited,
@@ -37,14 +39,17 @@ interface RangeEditorProps {
 
 type HandsState = { [hand: string]: string };
 
+type LabelDialogState = { kind: 'label'; label?: Label } | { kind: 'delete'; label: Label };
+
+const NO_HANDS: HandsState = {};
+const MAX_LABELS = 6;
+
 // Undo can reach a step from before a label was deleted. Its hands stay blank.
 function withoutDeletedLabels(hands: HandsState, labels: Label[]): HandsState {
   return Object.fromEntries(Object.entries(hands).filter(([, labelId]) => labels.some(l => l.id === labelId)));
 }
 
 export default function RangeEditor({ rangeId }: RangeEditorProps) {
-  const router = useRouter();
-  
   const hasHydrated = useRangesStore((state) => state._hasHydrated);
   const ranges = useRangesStore((state) => state.ranges);
   const rangeDefinitions = useRangesStore((state) => state.rangeDefinitions);
@@ -57,6 +62,8 @@ export default function RangeEditor({ rangeId }: RangeEditorProps) {
   const setRangeName = useRangesStore((state) => state.setRangeName);
   const reorderLabel = useRangesStore((state) => state.reorderLabel);
 
+  const labelInitials = useSettingsStore((state) => state.labelInitials);
+
   const rangeData = ranges[rangeId] || { labels: [], hands: {}, customName: undefined };
   const rangeDef = (rangeDefinitions || []).find(r => r.id === rangeId);
   const defaultName = rangeDef?.name || rangeId;
@@ -67,10 +74,15 @@ export default function RangeEditor({ rangeId }: RangeEditorProps) {
   const [stroke, setStroke] = useState<Stroke | null>(null);
   const strokeRef = useRef<Stroke | null>(null);
   const hands = stroke ? applyStroke(rangeData.hands, stroke) : rangeData.hands;
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingLabel, setEditingLabel] = useState<Label | undefined>(undefined);
+  const [dialog, setDialog] = useState<LabelDialogState | null>(null);
+  // On a phone the labels are changed in a dialog of their own.
+  const [isListOpen, setIsListOpen] = useState(false);
   const [isEditingName, setIsEditingName] = useState(false);
-  const [editedName, setEditedName] = useState(rangeName);
+  const isEditingRef = useRef(false);
+  const nameRef = useRef<HTMLButtonElement>(null);
+  const [pointed, setPointed] = useState<string | null>(null);
+  const [changeCount, setChangeCount] = useState(0);
+  const [isSaved, setIsSaved] = useState(false);
 
   const [history, setHistory] = useState<HandsState[]>([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
@@ -83,6 +95,8 @@ export default function RangeEditor({ rangeId }: RangeEditorProps) {
       setHistoryIndex(0);
     }
   }, [hasHydrated, rangeData.hands]);
+
+  useEffect(() => setLastChart(rangeId), [rangeId]);
 
   useEffect(() => {
     if (!hasHydrated) return;
@@ -135,6 +149,7 @@ export default function RangeEditor({ rangeId }: RangeEditorProps) {
       }
 
       setHistoryIndex(newIndex);
+      setChangeCount(count => count + 1);
 
       trackUndoUsed({
         range_name: rangeName,
@@ -163,6 +178,7 @@ export default function RangeEditor({ rangeId }: RangeEditorProps) {
       }
 
       setHistoryIndex(newIndex);
+      setChangeCount(count => count + 1);
 
       trackRedoUsed({
         range_name: rangeName,
@@ -173,6 +189,8 @@ export default function RangeEditor({ rangeId }: RangeEditorProps) {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // In a text field these keys belong to the text, and behind a dialog the grid can't be seen.
+      if ((e.target as Element).closest?.('input, dialog')) return;
       if ((e.metaKey || e.ctrlKey) && e.key === 'z') {
         e.preventDefault();
         if (e.shiftKey) {
@@ -218,29 +236,19 @@ export default function RangeEditor({ rangeId }: RangeEditorProps) {
     }
   }, [rangeData.labels, activeLabelId]);
 
-  const handCounts: { [labelId: string]: number } = {};
-  const comboCounts: { [labelId: string]: number } = {};
-  
-  Object.entries(hands).forEach(([hand, labelId]) => {
-    handCounts[labelId] = (handCounts[labelId] || 0) + 1;
-    const combos = (hand.endsWith('s') ? 4 : hand.endsWith('o') ? 12 : 6);
-    comboCounts[labelId] = (comboCounts[labelId] || 0) + combos;
-  });
+  useEffect(() => {
+    if (changeCount === 0) return;
+    setIsSaved(true);
+    const timer = setTimeout(() => setIsSaved(false), 1600);
+    return () => clearTimeout(timer);
+  }, [changeCount]);
 
-  const totalCombos = calculateTotalCombos(hands);
-  const frequency = ((totalCombos / 1326) * 100).toFixed(1);
+  const shownHands = hasHydrated ? hands : NO_HANDS;
+  const totalCombos = calculateTotalCombos(shownHands);
+  const frequency = ((totalCombos / ALL_COMBOS) * 100).toFixed(1);
+  const pointedLabel = pointed ? rangeData.labels.find(l => l.id === shownHands[pointed]) : undefined;
 
-  const handleCreateLabel = () => {
-    setEditingLabel(undefined);
-    setIsModalOpen(true);
-  };
-
-  const handleEditLabel = (label: Label) => {
-    setEditingLabel(label);
-    setIsModalOpen(true);
-  };
-
-  const handleSaveLabel = (name: string, color: string) => {
+  const handleSaveLabel = (name: string, color: string, editingLabel?: Label) => {
     if (editingLabel) {
       const nameChanged = editingLabel.name !== name;
       const colorChanged = editingLabel.color !== color;
@@ -263,8 +271,6 @@ export default function RangeEditor({ rangeId }: RangeEditorProps) {
         range_name: rangeName,
       });
     }
-    setIsModalOpen(false);
-    setEditingLabel(undefined);
   };
 
   const handleDeleteLabel = (labelId: string) => {
@@ -275,6 +281,11 @@ export default function RangeEditor({ rangeId }: RangeEditorProps) {
     if (activeLabelId === labelId) {
       setActiveLabelId(null);
     }
+    // The menu that opened the question is gone with its label.
+    requestAnimationFrame(() => {
+      const radios = document.querySelectorAll<HTMLElement>('[role=radio][aria-checked=true]');
+      [...radios].findLast(radio => radio.offsetParent)?.focus();
+    });
 
     if (label) {
       trackLabelDeleted({
@@ -312,6 +323,7 @@ export default function RangeEditor({ rangeId }: RangeEditorProps) {
     setMultipleHandLabels(rangeId, changed, erase ? null : labelId);
     setHistory([...history.slice(0, historyIndex + 1), applyStroke(rangeData.hands, finished)].slice(-50));
     setHistoryIndex(Math.min(historyIndex + 1, 49));
+    setChangeCount(count => count + 1);
 
     if (erase) {
       trackHandsErased({ hands_count: changed.length });
@@ -336,37 +348,22 @@ export default function RangeEditor({ rangeId }: RangeEditorProps) {
     };
   }, []);
 
-  const handleBack = () => {
-    router.push('/');
-  };
-
-  const handleEditName = () => {
-    setIsEditingName(true);
-    setEditedName(rangeName);
-  };
-
-  const handleSaveName = () => {
-    if (editedName.trim()) {
-      const newName = editedName.trim();
-      const oldName = rangeName;
-
-      setRangeName(rangeId, newName);
-      setIsEditingName(false);
-
-      if (oldName !== newName) {
-        const category = rangeDefinitions?.find(r => r.id === rangeId);
-        trackRangeRenamed({
-          old_name: oldName,
-          new_name: newName,
-          category: category?.name || 'Unknown',
-        });
-      }
-    }
-  };
-
-  const handleCancelEditName = () => {
+  /** An empty name keeps the old one. */
+  const handleRename = (value: string, giveFocusBack = false) => {
+    const newName = value.trim();
+    // Removing the field from the page fires its blur, which would land here again.
+    if (!isEditingRef.current) return;
+    isEditingRef.current = false;
     setIsEditingName(false);
-    setEditedName(rangeName);
+    if (giveFocusBack) requestAnimationFrame(() => nameRef.current?.focus());
+    if (!newName || newName === rangeName) return;
+
+    setRangeName(rangeId, newName);
+    trackRangeRenamed({
+      old_name: rangeName,
+      new_name: newName,
+      category: rangeDef?.name || 'Unknown',
+    });
   };
 
   const handleMoveLabel = (labelId: string, direction: 'up' | 'down') => {
@@ -385,193 +382,173 @@ export default function RangeEditor({ rangeId }: RangeEditorProps) {
     }
   };
 
-  const handleSelectLabel = (labelId: string | null) => {
+  const handleSelectLabel = (labelId: string) => {
     setActiveLabelId(labelId);
 
-    if (labelId) {
-      const label = rangeData.labels.find(l => l.id === labelId);
-      if (label) {
-        trackLabelSelected({
-          label_name: label.name,
-          label_color: label.color,
-          range_name: rangeName,
-        });
-      }
+    const label = rangeData.labels.find(l => l.id === labelId);
+    if (label) {
+      trackLabelSelected({
+        label_name: label.name,
+        label_color: label.color,
+        range_name: rangeName,
+      });
     }
   };
 
-  if (!hasHydrated) {
-    return (
-      <div className="h-screen flex flex-col overflow-hidden bg-[#0c1220]">
-        <header className="mx-3 mt-3 rounded-[14px] border border-blue-500/12 bg-[#111827]/80 backdrop-blur-xl shadow-[0_4px_20px_rgba(0,0,0,0.3),0_0_15px_rgba(59,130,246,0.04)] h-16 shrink-0 flex items-center justify-between px-6 z-10">
-          <div className="flex items-center gap-6">
-            <div className="w-24 h-9 bg-white/5 rounded-lg animate-pulse"></div>
-            <div className="border-l border-white/8 pl-6">
-              <div className="w-40 h-6 bg-white/5 rounded animate-pulse"></div>
-            </div>
-          </div>
-        </header>
-        <div className="flex flex-1 overflow-hidden">
-          <aside className="max-md:hidden w-72 border-r border-blue-500/8 bg-[#0e1525] p-4 flex flex-col gap-4">
-            <div className="h-10 bg-white/5 rounded-lg animate-pulse"></div>
-            <div className="flex-1 flex flex-col gap-2">
-              {[1, 2, 3].map(i => (
-                <div key={i} className="h-14 bg-white/5 rounded-lg animate-pulse"></div>
-              ))}
-            </div>
-          </aside>
-          <main className="flex-1 bg-[#080d18] flex flex-col items-center justify-center p-6">
-            <div className="w-full max-w-[560px]">
-              <div className="aspect-square w-full bg-white/3 rounded-lg animate-pulse"></div>
-            </div>
-          </main>
-        </div>
-      </div>
-    );
-  }
+  const marks = labelInitials ? initialsOf(rangeData.labels) : undefined;
+
+  const picker = {
+    labels: rangeData.labels,
+    marks,
+    activeLabelId,
+    comboCounts: combosByLabel(shownHands),
+    onSelect: handleSelectLabel,
+    onEdit: (label: Label) => setDialog({ kind: 'label', label }),
+    onDelete: (label: Label) => setDialog({ kind: 'delete', label }),
+    onMove: handleMoveLabel,
+  };
 
   return (
-    <div className="h-screen max-md:h-dvh flex flex-col overflow-hidden bg-[#0c1220]">
-      <header className="mx-3 mt-3 rounded-[14px] border border-blue-500/12 bg-[#111827]/80 backdrop-blur-xl shadow-[0_4px_20px_rgba(0,0,0,0.3),0_0_15px_rgba(59,130,246,0.04)] h-16 shrink-0 flex items-center justify-between px-6 z-10">
-        <div className="flex items-center gap-6">
-          <Button variant="secondary" onClick={handleBack} className="font-bold">
-            <ArrowLeft size={18} />
-            <span className="hidden sm:inline">Dashboard</span>
+    <div className="editor flex min-h-dvh flex-col">
+      <header className="flex h-24 shrink-0 items-center justify-between px-12 max-sm:h-15 max-sm:px-5">
+        <Link href="/" scroll={false} className={buttonLook('text')}>
+          <span aria-hidden="true" className="font-[system-ui]">&larr;&nbsp;</span>Your charts
+        </Link>
+        <div className="-mr-2.5 flex items-center gap-1">
+          <span
+            role="status"
+            className={cn('mr-3 text-small text-quiet transition-opacity duration-400 max-sm:mr-1', !isSaved && 'opacity-0')}
+          >
+            {isSaved && 'Saved'}
+          </span>
+          <Button variant="icon" aria-label="Undo" disabled={!canUndo} onClick={handleUndo} className="size-10 disabled:invisible">
+            <Undo2 aria-hidden="true" size={20} strokeWidth={1.6} />
           </Button>
-          
-          <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 border-l border-white/8 pl-6">
-            {isEditingName ? (
-              <div className="flex items-center gap-2">
-                <Input
-                  value={editedName}
-                  onValueChange={setEditedName}
-                  variant="underlined"
-                  size="sm"
-                  classNames={{
-                    input: "text-lg font-bold",
-                    inputWrapper: "max-w-[200px]"
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') handleSaveName();
-                    if (e.key === 'Escape') handleCancelEditName();
-                  }}
-                  autoFocus
-                />
-                <Button variant="primary" size="sm" iconOnly onClick={handleSaveName} aria-label="Save range name">
-                  <Check size={16} aria-hidden="true" />
-                </Button>
-                <Button variant="ghost" size="sm" iconOnly onClick={handleCancelEditName} aria-label="Cancel editing">
-                  <X size={16} aria-hidden="true" />
-                </Button>
-              </div>
-            ) : (
-              <button
-                onClick={handleEditName}
-                className="flex items-center gap-2 group cursor-pointer"
-                aria-label="Edit range name"
-              >
-                <h1 className="text-white text-lg font-bold leading-tight tracking-tight hover:underline decoration-blue-500 underline-offset-4 decoration-2">
-                  {rangeName}
-                </h1>
-                <Pencil size={14} className="text-[#90a7cb]" aria-hidden="true" />
-              </button>
-            )}
-            
-            <div className="flex items-center gap-1.5">
-              <div className="size-2 rounded-full bg-emerald-500 animate-pulse"></div>
-              <p className="text-[#90a7cb] text-xs font-medium">Auto-saved</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-4">
-          <div className="hidden md:flex items-center gap-2 text-[#90a7cb] text-sm">
-            <span>Total Combos: <strong className="text-white font-mono-nums">{totalCombos}</strong></span>
-            <span className="w-1 h-1 rounded-full bg-white/10"></span>
-            <span>Freq: <strong className="text-white font-mono-nums">{frequency}%</strong></span>
-          </div>
-          
-          <div className="h-6 w-px bg-white/8 hidden md:block" />
-          
-          <div className="flex items-center gap-1">
-            <Button variant="secondary" size="sm" iconOnly disabled={!canUndo} onClick={handleUndo} aria-label="Undo (Ctrl+Z)">
-              <Undo2 size={16} aria-hidden="true" />
-            </Button>
-            <Button variant="secondary" size="sm" iconOnly disabled={!canRedo} onClick={handleRedo} aria-label="Redo (Ctrl+Shift+Z)">
-              <Redo2 size={16} aria-hidden="true" />
-            </Button>
-          </div>
+          <Button variant="icon" aria-label="Redo" disabled={!canRedo} onClick={handleRedo} className="size-10 disabled:invisible">
+            <Redo2 aria-hidden="true" size={20} strokeWidth={1.6} />
+          </Button>
         </div>
       </header>
 
-      <div className="flex flex-1 overflow-hidden">
-        <LabelSidebar
-          labels={rangeData.labels}
-          activeLabelId={activeLabelId}
-          onSelectLabel={handleSelectLabel}
-          onCreateLabel={handleCreateLabel}
-          onEditLabel={handleEditLabel}
-          onDeleteLabel={handleDeleteLabel}
-          onMoveLabel={handleMoveLabel}
-          handCounts={handCounts}
-          comboCounts={comboCounts}
-        />
+      <main id="main-content" tabIndex={-1} className="stage outline-0">
+        <div className="stage-head">
+          <h1 className="-ml-0.5 text-title font-medium leading-[1.2] tracking-[-.022em]">
+            {!hasHydrated ? (
+              // The name is saved in the browser, so the server can't know it.
+              <>&nbsp;</>
+            ) : isEditingName ? (
+              <input
+                aria-label="Chart name"
+                defaultValue={rangeName}
+                maxLength={40}
+                autoComplete="off"
+                autoFocus
+                onFocus={(e) => e.currentTarget.select()}
+                onBlur={(e) => handleRename(e.currentTarget.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleRename(e.currentTarget.value, true);
+                  if (e.key === 'Escape') handleRename('', true);
+                }}
+                className="w-full rounded-none font-medium tracking-[inherit] shadow-[0_1px_0_var(--ink)] outline-0"
+              />
+            ) : (
+              <button
+                ref={nameRef}
+                type="button"
+                title="Rename"
+                onClick={() => {
+                  isEditingRef.current = true;
+                  setIsEditingName(true);
+                }}
+                className="max-w-full rounded-lg text-left font-medium tracking-[inherit] wrap-anywhere hover:text-quiet"
+              >
+                {rangeName}
+              </button>
+            )}
+          </h1>
+        </div>
 
-        <main id="main-content" className="flex-1 min-w-0 overflow-y-auto bg-[#080d18] flex flex-col items-center p-4 md:px-6 md:py-0" tabIndex={-1}>
-          {/* Where the grid would be cut, it shrinks instead. On a phone on its side that leaves room to scroll next to it. */}
-          <div className="w-full max-w-[min(560px,max(320px,100dvh-16rem))] sm:max-w-[min(560px,max(420px,100dvh-16rem))] md:max-w-[min(560px,max(420px,100dvh-13rem))] my-auto flex flex-col gap-3">
-            <PokerGrid
-              labels={rangeData.labels}
-              hands={hands}
-              activeLabelId={activeLabelId}
-              onPaint={handlePaint}
-              onPaintEnd={handlePaintEnd}
-            />
+        <p className="stage-count">
+          <span className="text-heading font-medium leading-[1.3] max-sm:leading-[30px]">{frequency}%</span>
+          <span className="combos text-small text-quiet">{totalCombos.toLocaleString('en-US')} combos</span>
+          <span aria-hidden="true" className="at min-h-[21px] truncate text-small">
+            {/* The space keeps the line's height, or the grid moves when a hand shows up here. */}
+            {pointed ? `${pointed}, ${pointedLabel?.name ?? 'not painted'}` : '\u00a0'}
+          </span>
+        </p>
 
-            <PhoneLabels
-              labels={rangeData.labels}
-              activeLabelId={activeLabelId}
-              onSelectLabel={handleSelectLabel}
-              onCreateLabel={handleCreateLabel}
-              onEditLabel={handleEditLabel}
-              onDeleteLabel={handleDeleteLabel}
-              onMoveLabel={handleMoveLabel}
-              comboCounts={comboCounts}
-            />
+        <div className="stage-board">
+          <PokerGrid
+            name={hasHydrated ? rangeName : defaultName}
+            labels={rangeData.labels}
+            hands={shownHands}
+            activeLabelId={activeLabelId}
+            marks={marks}
+            onPaint={handlePaint}
+            onPaintEnd={handlePaintEnd}
+            onPoint={setPointed}
+          />
+        </div>
 
-              <div className="max-md:hidden w-full flex flex-wrap items-center justify-center gap-4 text-sm bg-[#111827]/50 p-3 rounded-lg border border-blue-500/8">
-                {rangeData.labels.map(label => (
-                  <div key={label.id} className="flex items-center gap-2">
-                    <span 
-                      className="w-3 h-3 rounded-full" 
-                      style={{ backgroundColor: label.color }}
-                    />
-                    <span className="text-white font-medium">{label.name}</span>
-                    <span className="text-[#90a7cb] text-xs font-mono-nums">({comboCounts[label.id] ?? 0})</span>
-                  </div>
-                ))}
+        <div className="stage-side">
+          {hasHydrated && (
+            <>
+              <div className="-ml-2.5 w-full max-w-[250px] max-sm:hidden">
+                <LabelPicker {...picker} />
+                <NewLabelButton count={rangeData.labels.length} onClick={() => setDialog({ kind: 'label' })} className="ml-2.5 mt-1" />
               </div>
-     
+              <div className="-ml-2.5 flex w-[calc(100%+10px)] items-center gap-3 sm:hidden">
+                <LabelPicker {...picker} isRow />
+                <Button variant="text" aria-haspopup="dialog" onClick={() => setIsListOpen(true)}>
+                  Labels
+                </Button>
+              </div>
+            </>
+          )}
+        </div>
+      </main>
 
-            <p className="w-full text-center text-xs text-[#90a7cb]">
-              Click to paint, click same label to erase, drag for multiple cells
-            </p>
+      <p role="status" className="sr-only">
+        {changeCount > 0 && `${totalCombos.toLocaleString('en-US')} of 1,326 combos, ${frequency} percent`}
+      </p>
+
+      {isListOpen && (
+        <Dialog title="Labels" action="Done" cancel={false} onClose={() => setIsListOpen(false)}>
+          <div className="-mx-2.5">
+            <LabelPicker {...picker} />
           </div>
-        </main>
-      </div>
+          <NewLabelButton count={rangeData.labels.length} onClick={() => setDialog({ kind: 'label' })} />
+        </Dialog>
+      )}
 
-      {isModalOpen && (
-        <LabelModal
-          label={editingLabel}
-          onSave={handleSaveLabel}
-          onClose={() => {
-            setIsModalOpen(false);
-            setEditingLabel(undefined);
-          }}
+      {dialog?.kind === 'label' && (
+        <LabelDialog
+          label={dialog.label}
+          labels={rangeData.labels}
+          onSave={(name, color) => handleSaveLabel(name, color, dialog.label)}
+          onClose={() => setDialog(null)}
         />
       )}
 
-      <Footer />
+      {dialog?.kind === 'delete' && (
+        <Dialog
+          title={`Delete the ${dialog.label.name} label?`}
+          action="Delete"
+          onSubmit={() => handleDeleteLabel(dialog.label.id)}
+          onClose={() => setDialog(null)}
+        >
+          <p className="text-quiet">Hands painted with it go back to blank.</p>
+        </Dialog>
+      )}
     </div>
+  );
+}
+
+function NewLabelButton({ count, onClick, className }: { count: number; onClick: () => void; className?: string }) {
+  const isFull = count >= MAX_LABELS;
+  return (
+    <Button variant="text" disabled={isFull} onClick={onClick} className={cn('min-h-10', className)}>
+      {isFull ? 'Six labels is the limit' : 'New label'}
+    </Button>
   );
 }
