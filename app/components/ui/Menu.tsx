@@ -73,14 +73,19 @@ function MenuList({ label, items, anchor, onClose }: MenuListProps) {
     const onPointerDown = (e: PointerEvent) => {
       if (!ref.current?.contains(e.target as Node)) onClose(false);
     };
-    const onMove = () => onClose(false);
+    const onResize = () => onClose(false);
+    // The event of a scroll that ended before the menu opened still arrives here.
+    const openedAt = window.scrollY;
+    const onScroll = () => {
+      if (window.scrollY !== openedAt) onClose(false);
+    };
     window.addEventListener('pointerdown', onPointerDown, true);
-    window.addEventListener('scroll', onMove);
-    window.addEventListener('resize', onMove);
+    window.addEventListener('scroll', onScroll);
+    window.addEventListener('resize', onResize);
     return () => {
       window.removeEventListener('pointerdown', onPointerDown, true);
-      window.removeEventListener('scroll', onMove);
-      window.removeEventListener('resize', onMove);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onResize);
     };
   }, [onClose]);
 

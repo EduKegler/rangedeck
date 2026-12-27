@@ -1,8 +1,9 @@
 'use client';
 
-import { memo, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, FocusEvent, KeyboardEvent, MouseEvent, PointerEvent } from 'react';
 import { useColorMode } from '../hooks/useColorMode';
+import { cn } from '../lib/cn';
 import type { Label } from '../types/range';
 import { CORNERS, cornersOf } from '../utils/chartShape';
 import { soften } from '../utils/colors';
@@ -14,6 +15,8 @@ interface PokerGridProps {
   labels: Label[];
   hands: { [hand: string]: string };
   activeLabelId: string | null;
+  /** On a page that scrolls, a swipe up or down that starts on the grid has to scroll it. */
+  isPageScrollable?: boolean;
   /** Hands the stroke just went over. The first call starts the stroke. */
   onPaint: (path: string[]) => void;
   onPaintEnd: (cancelled?: boolean) => void;
@@ -23,14 +26,19 @@ interface PokerGridProps {
 
 // A click this soon after a press belongs to that press, which has painted already.
 const CLICK_AFTER_PRESS_MS = 500;
+// On a page that scrolls, a finger paints after this long, or as soon as it goes sideways.
+const HOLD_MS = 260;
+const MOVE_PX = 5;
 
 const cellOf = (target: EventTarget): HTMLElement | null => (target as Element).closest<HTMLElement>('[role=gridcell]');
 
-export default function PokerGrid({ name, labels, hands, activeLabelId, onPaint, onPaintEnd, onPoint }: PokerGridProps) {
+export default function PokerGrid({ name, labels, hands, activeLabelId, isPageScrollable = false, onPaint, onPaintEnd, onPoint }: PokerGridProps) {
   const mode = useColorMode();
   const [tabStop, setTabStop] = useState(0);
   const gridRef = useRef<HTMLDivElement>(null);
   const pointerRef = useRef<{ id: number; cell: Cell | null } | null>(null);
+  /** A finger that's down and may still turn out to be a scroll. */
+  const waitingRef = useRef<{ id: number; cell: Cell; x: number; y: number; timer: number } | null>(null);
   const lastPressRef = useRef(0);
   const isKeyPaintingRef = useRef(false);
 
@@ -51,6 +59,34 @@ export default function PokerGrid({ name, labels, hands, activeLabelId, onPaint,
     onPaint(cells.map(([row, col]) => getHandAtPosition(row, col)));
   };
 
+  const stopWaiting = () => {
+    const waiting = waitingRef.current;
+    window.clearTimeout(waiting?.timer);
+    waitingRef.current = null;
+    return waiting;
+  };
+
+  const startWaitingStroke = () => {
+    const waiting = stopWaiting();
+    if (!waiting) return;
+    pointerRef.current = { id: waiting.id, cell: waiting.cell };
+    paintCells([waiting.cell]);
+  };
+
+  useEffect(() => {
+    if (!isPageScrollable) return;
+    const grid = gridRef.current;
+    // Once a finger paints, the page stays still. React listens to touchmove passively and can't do this.
+    const holdPage = (e: TouchEvent) => {
+      if (pointerRef.current && e.cancelable) e.preventDefault();
+    };
+    grid?.addEventListener('touchmove', holdPage, { passive: false });
+    return () => {
+      grid?.removeEventListener('touchmove', holdPage);
+      window.clearTimeout(waitingRef.current?.timer);
+    };
+  }, [isPageScrollable]);
+
   const endStroke = (cancelled = false) => {
     pointerRef.current = null;
     isKeyPaintingRef.current = false;
@@ -64,16 +100,30 @@ export default function PokerGrid({ name, labels, hands, activeLabelId, onPaint,
       endStroke(true);
       return;
     }
+    if (stopWaiting()) return;
     if (isKeyPaintingRef.current) endStroke();
 
     const cell = cellAt(e.clientX, e.clientY);
     if (e.button !== 0 || !activeLabelId || !cell) return;
+    if (isPageScrollable && e.pointerType === 'touch') {
+      const timer = window.setTimeout(startWaitingStroke, HOLD_MS);
+      waitingRef.current = { id: e.pointerId, cell, x: e.clientX, y: e.clientY, timer };
+      return;
+    }
     gridRef.current?.setPointerCapture(e.pointerId);
     pointerRef.current = { id: e.pointerId, cell };
     paintCells([cell]);
   };
 
   const handlePointerMove = (e: PointerEvent) => {
+    const waiting = waitingRef.current;
+    if (waiting?.id === e.pointerId) {
+      const x = Math.abs(e.clientX - waiting.x);
+      const y = Math.abs(e.clientY - waiting.y);
+      if (Math.max(x, y) < MOVE_PX) return;
+      if (x > y) startWaitingStroke();
+      else stopWaiting();
+    }
     const pointer = pointerRef.current;
     const cell = cellAt(e.clientX, e.clientY);
     if (e.pointerType !== 'touch') onPoint(cell && getHandAtPosition(...cell));
@@ -87,6 +137,11 @@ export default function PokerGrid({ name, labels, hands, activeLabelId, onPaint,
 
   const handlePointerEnd = (e: PointerEvent) => {
     lastPressRef.current = e.timeStamp;
+    if (waitingRef.current?.id === e.pointerId) {
+      // A tap paints. A cancel means the page took the finger to scroll.
+      if (e.type === 'pointerup') startWaitingStroke();
+      else stopWaiting();
+    }
     if (pointerRef.current?.id === e.pointerId) endStroke(e.type === 'pointercancel');
   };
 
@@ -161,14 +216,14 @@ export default function PokerGrid({ name, labels, hands, activeLabelId, onPaint,
       aria-multiselectable="true"
       aria-rowcount={13}
       aria-colcount={13}
-      className="hands touch-pinch-zoom"
+      className={cn('hands', isPageScrollable ? 'touch-pan-y touch-pinch-zoom' : 'touch-pinch-zoom')}
       style={{ '--tip': activeLabelId ? colors[activeLabelId] : undefined } as CSSProperties}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerEnd}
       onPointerCancel={handlePointerEnd}
       onPointerLeave={() => onPoint(null)}
-      onContextMenu={(e) => { if (pointerRef.current) e.preventDefault(); }}
+      onContextMenu={(e) => { if (pointerRef.current || waitingRef.current) e.preventDefault(); }}
       onClick={handleClick}
       onKeyDown={handleKeyDown}
       onKeyUp={handleKeyUp}

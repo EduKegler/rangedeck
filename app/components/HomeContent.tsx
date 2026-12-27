@@ -9,12 +9,9 @@ const STEPS = [
 
 export default function HomeContent() {
   return (
-    <section aria-labelledby="home-title" className="border-t border-white/5 bg-[#0c1220] px-6 py-12 md:py-16">
+    <section aria-label="About RangeDeck" className="border-t border-white/5 bg-[#0c1220] px-6 py-12 md:py-16">
       <div className="max-w-3xl mx-auto flex flex-col gap-10 text-base leading-relaxed text-slate-300">
         <div className="flex flex-col gap-4">
-          <h1 id="home-title" className="text-2xl md:text-3xl font-bold text-white tracking-tight">
-            Free poker range builder
-          </h1>
           <p>
             RangeDeck is a range builder for Texas Hold&apos;em that runs in your browser. You paint hands on a
             13x13 grid with all 169 starting hands and keep your ranges grouped by position or situation.

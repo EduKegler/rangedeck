@@ -15,7 +15,7 @@ pnpm lint         # ESLint (flat config, next core-web-vitals + typescript)
 pnpm test         # node:test on Node 24, no extra packages (run pnpm build first)
 ```
 
-The tests in `tests/` cover the move from rangedeck.app: redirects by host (`next.config.ts`) and the hand-over of saved ranges (`public/move/`). `paint.test.mjs` covers the stroke rules in `app/utils/pokerHands.ts`, `drawing.test.mjs` the shapes and colors, `export-file.test.mjs` what counts as an exported file, and `untouched.test.mjs` the rule for a deck nobody changed.
+The tests in `tests/` cover the move from rangedeck.app: redirects by host (`next.config.ts`) and the hand-over of saved ranges (`public/move/`). `paint.test.mjs` covers the stroke rules in `app/utils/pokerHands.ts`, `drawing.test.mjs` the shapes and colors, `export-file.test.mjs` what counts as an exported file, `untouched.test.mjs` the rule for a deck nobody changed, and `first-screen.test.mjs` the script in the home page that uses it.
 
 ## Tech Stack
 
@@ -30,13 +30,14 @@ The tests in `tests/` cover the move from rangedeck.app: redirects by host (`nex
 
 ```
 app/
-├── page.tsx                    → Home: Deck (charts by category), how-to and questions
+├── page.tsx                    → Home: FirstScreen, Deck (charts by category), how-to and questions
 ├── edit/[rangeId]/page.tsx     → RangeEditor (13×13 interactive grid)
-├── stage.css, deck.css         → Layout of the paint screen and of the deck
+├── stage.css, deck.css, first.css → Layout of the paint screen, the deck and the first screen
 ├── components/                 → React components
 │   └── ui/                     → Button, Dialog, Menu, Message
 ├── stores/                     → Zustand stores
 │   ├── rangesStore.ts          → Ranges, labels, categories
+│   ├── firstChartStore.ts      → Paint on the first screen (memory only)
 │   ├── settingsStore.ts        → Hand names, chart size (cookie persist)
 │   └── toastStore.ts           → Messages at the bottom of the page
 ├── types/                      → TypeScript type definitions
@@ -52,6 +53,7 @@ app/
 - **Export/Import**: Ranges can be exported/imported as compressed JSON files (lz-string).
 - **Dialogs**: `ui/Dialog` wraps the browser's `<dialog>`. `Deck` and `RangeEditor` own the ones they open.
 - **Words**: A saved item is a "chart" on screen and a "range" in the code and in the saved data.
+- **First visit**: A script in `page.tsx` runs before the first paint and puts `data-returning` on `<html>` when the person has charts of their own (`app/lib/untouched.ts`). CSS shows the first screen or the deck. The HTML is the same for everyone.
 - **Colors**: Saved label colors never change. `soften()` makes the version that's drawn, for light or dark.
 - **Poker Grid**: 13×13 grid representing all 169 starting hands. Each cell can have multiple labels. Combos: pairs=6, suited=4, offsuit=12.
 
