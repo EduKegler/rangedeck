@@ -10,6 +10,8 @@ export interface MenuItem {
   text: string;
   onSelect: () => void;
   disabled?: boolean;
+  /** Only on screens without a mouse. */
+  isTouchOnly?: boolean;
 }
 
 interface MenuProps {
@@ -19,7 +21,7 @@ interface MenuProps {
 }
 
 /** The "..." button and the list it opens. */
-export function Menu({ label, items, className }: MenuProps) {
+export function Menu({ label, items, className = 'size-10' }: MenuProps) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
 
@@ -39,7 +41,7 @@ export function Menu({ label, items, className }: MenuProps) {
         onClick={() => setOpen(true)}
         className={className}
       >
-        <Ellipsis aria-hidden="true" size={20} strokeWidth={2.4} />
+        <Ellipsis aria-hidden="true" size={20} strokeWidth={0.8} fill="currentColor" />
       </Button>
       {open && <MenuList label={label} items={items} anchor={button} onClose={close} />}
     </>
@@ -93,7 +95,9 @@ function MenuList({ label, items, anchor, onClose }: MenuListProps) {
     const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
     if (!step) return;
     e.preventDefault();
-    const enabled = [...ref.current!.querySelectorAll<HTMLElement>('button:enabled')];
+    const enabled = [...ref.current!.querySelectorAll<HTMLElement>('button:enabled')].filter(
+      button => button.offsetParent
+    );
     const next = enabled.indexOf(document.activeElement as HTMLElement) + step;
     enabled[(next + enabled.length) % enabled.length].focus();
   };
@@ -104,9 +108,9 @@ function MenuList({ label, items, anchor, onClose }: MenuListProps) {
       role="menu"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className="fixed z-50 grid max-h-[calc(100dvh-16px)] min-w-45 max-w-[calc(100vw-16px)] overflow-y-auto rounded-xl bg-pop p-1.5 text-body text-ink shadow-[0_0_0_1px_var(--faint),0_12px_32px_#0002]"
+      className="fixed left-0 top-0 z-50 grid w-max max-h-[calc(100dvh-16px)] min-w-45 max-w-[calc(100vw-16px)] overflow-y-auto rounded-xl bg-pop p-1.5 text-body text-ink shadow-[0_0_0_1px_var(--faint),0_12px_32px_#0002]"
     >
-      {items.map(({ text, onSelect, disabled }, i) => (
+      {items.map(({ text, onSelect, disabled, isTouchOnly }, i) => (
         <button
           key={i}
           type="button"
@@ -118,6 +122,7 @@ function MenuList({ label, items, anchor, onClose }: MenuListProps) {
           }}
           className={cn(
             'min-h-9.5 truncate rounded-lg px-3 text-left font-normal',
+            isTouchOnly && '[@media(hover:hover)]:hidden',
             disabled ? 'cursor-default opacity-35' : 'hover:bg-faint focus-visible:bg-faint focus-visible:outline-0'
           )}
         >

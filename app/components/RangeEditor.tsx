@@ -9,6 +9,7 @@ import LabelPicker from './LabelPicker';
 import { Button, buttonLook } from './ui/Button';
 import { Dialog } from './ui/Dialog';
 import { cn } from '../lib/cn';
+import { setLastChart } from '../lib/lastChart';
 import { useRangesStore } from '../stores/rangesStore';
 import type { Label } from '../types/range';
 import { ALL_COMBOS, applyStroke, calculateTotalCombos, combosByLabel, startStroke } from '../utils/pokerHands';
@@ -90,6 +91,8 @@ export default function RangeEditor({ rangeId }: RangeEditorProps) {
       setHistoryIndex(0);
     }
   }, [hasHydrated, rangeData.hands]);
+
+  useEffect(() => setLastChart(rangeId), [rangeId]);
 
   useEffect(() => {
     if (!hasHydrated) return;
@@ -399,9 +402,9 @@ export default function RangeEditor({ rangeId }: RangeEditorProps) {
   };
 
   return (
-    <div className="look editor flex min-h-dvh flex-col">
+    <div className="editor flex min-h-dvh flex-col">
       <header className="flex h-24 shrink-0 items-center justify-between px-12 max-sm:h-15 max-sm:px-5">
-        <Link href="/" className={buttonLook('text')}>
+        <Link href="/" scroll={false} className={buttonLook('text')}>
           <span aria-hidden="true" className="font-[system-ui]">&larr;&nbsp;</span>Your charts
         </Link>
         <div className="-mr-2.5 flex items-center gap-1">
@@ -411,10 +414,10 @@ export default function RangeEditor({ rangeId }: RangeEditorProps) {
           >
             {isSaved && 'Saved'}
           </span>
-          <Button variant="icon" aria-label="Undo" disabled={!canUndo} onClick={handleUndo} className="disabled:invisible">
+          <Button variant="icon" aria-label="Undo" disabled={!canUndo} onClick={handleUndo} className="size-10 disabled:invisible">
             <Undo2 aria-hidden="true" size={20} strokeWidth={1.6} />
           </Button>
-          <Button variant="icon" aria-label="Redo" disabled={!canRedo} onClick={handleRedo} className="disabled:invisible">
+          <Button variant="icon" aria-label="Redo" disabled={!canRedo} onClick={handleRedo} className="size-10 disabled:invisible">
             <Redo2 aria-hidden="true" size={20} strokeWidth={1.6} />
           </Button>
         </div>

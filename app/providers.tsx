@@ -1,18 +1,13 @@
 'use client';
 
-import { HeroUIProvider } from '@heroui/react';
-import { ToastContainer } from './components/Toast';
 import type { ReactNode } from 'react';
+import { Message } from './components/ui/Message';
 
-interface ProvidersProps {
-  children: ReactNode;
-}
-
-export default function Providers({ children }: ProvidersProps) {
+export default function Providers({ children }: { children: ReactNode }) {
   return (
-    <HeroUIProvider>
+    <>
       {children}
-      <ToastContainer />
-    </HeroUIProvider>
+      <Message />
+    </>
   );
 }

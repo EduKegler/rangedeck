@@ -4,7 +4,8 @@ import { cn } from '../../lib/cn';
 const VARIANTS = {
   main: 'justify-center min-h-10 max-sm:min-h-9 px-4.5 max-sm:px-3.5 rounded-[10px] font-medium bg-accent text-on-accent',
   text: 'min-h-8 max-sm:min-h-11 rounded-md text-left text-quiet hover:text-ink disabled:opacity-45',
-  icon: 'justify-center size-10 shrink-0 rounded-[10px] text-quiet hover:text-ink hover:bg-faint',
+  // Comes without a size, because it isn't the same everywhere.
+  icon: 'justify-center shrink-0 rounded-[10px] text-quiet hover:text-ink hover:bg-faint',
 };
 
 export type LookButtonVariant = keyof typeof VARIANTS;

@@ -22,3 +22,14 @@ export function parseSettingsCookie(cookieValue: string | undefined): SettingsSt
     return DEFAULT_SETTINGS;
   }
 }
+
+/** The deck's CSS reads the settings from <html>. The server writes the same two from the cookie. */
+export function settingsAttributes({ gridFontSize, cardSize }: SettingsState) {
+  return { chartSize: String(cardSize), nameSize: `${gridFontSize}px` };
+}
+
+export function applySettings(settings: SettingsState) {
+  const { chartSize, nameSize } = settingsAttributes(settings);
+  document.documentElement.dataset.chartSize = chartSize;
+  document.documentElement.style.setProperty('--name-size', nameSize);
+}
